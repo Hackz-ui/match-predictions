@@ -1,0 +1,1 @@
+- [TipsMaster stack](tipsmaster-stack.md) — full-stack sports prediction app; key decisions and environment quirks worth remembering
