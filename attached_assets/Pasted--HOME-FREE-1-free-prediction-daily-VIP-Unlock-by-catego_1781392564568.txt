@@ -1,0 +1,421 @@
+🏠 HOME 
+────────────────
+
+🆓 FREE 
+• 1 free prediction daily
+
+👑 VIP 
+• Unlock by category
+
+💰 Prices
+
+⚽ Football Tips → GH₵40 
+🎾 Tennis Tips → GH₵30 
+🏀 Basketball Tips → GH₵35 
+⚽ Over Under → GH₵20 
+🎯 Single Game → GH₵15 
+🔥 Daily 25+ Odds → GH₵50 
+📦 Ticket of The Day → GH₵25 
+🧩 Alternative Tips → GH₵20 
+🏐 Volleyball Tips → GH₵20 
+🌍 All Sport Combine → GH₵60
+⚽️ Correct Score >>>> 80 
+⚽️ Ten Correct Scores >>> 200 
+
+📜 History 
+• User sees purchased tips 
+• Previous predictions
+
+User taps Football Tips 
+↓ 
+Show preview 
+↓ 
+Button → Pay GH₵40 
+↓ 
+Payment success 
+↓ 
+Automatically unlock Football Tips 
+↓ 
+Save in History 
+↓ 
+User can reopen anytime
+
+Create a PREMIUM ADMIN DASHBOARD for my prediction website.
+
+Theme:
+- Black + Gold/Yellow
+- Modern cards
+- Mobile friendly
+- Smooth animations
+
+ADMIN FEATURES
+
+🏠 Dashboard Home
+- Total Users
+- Total VIP Users
+- Today Revenue (GH₵)
+- Total Revenue
+- Active Predictions
+- Recent Payments
+
+⚽ Prediction Manager
+- Add Prediction
+- Edit Prediction
+- Delete Prediction
+- Schedule prediction
+- Set category
+- Set price
+- Free/VIP toggle
+- Publish/Unpublish
+- Preview before posting
+
+👑 VIP Manager
+- View all VIP users
+- Search users
+- Grant VIP manually
+- Remove VIP
+- Extend access
+- View purchased categories
+
+💳 Payments
+- Payment history
+- Payment status
+- Transaction reference
+- Refund status
+- Export payments
+- Search transactions
+
+👥 User Management
+- View users
+- Ban user
+- Unban user
+- Delete account
+- Reset access
+- User activity
+
+📜 History
+- Prediction results
+- Win/Loss records
+- Edit history
+
+📢 Notifications
+- Send announcement
+- Send popup notice
+- Notify all users
+
+📊 Analytics
+- Revenue chart
+- Conversion rate
+- Daily sales
+- Top categories
+
+⚙ Settings
+- Change website logo
+- Change colors
+- Change prices
+- Edit homepage
+- Change payment settings
+
+🔐 Security
+- Admin login
+- Session timeout
+- Role protection
+- Audit logs
+
+Paystack:
+- Verify payment before unlock
+- Auto unlock VIP after successful payment
+- Save webhook events
+
+Quick Buttons:
++ Add Prediction
++ Publish
++ View Users
++ Revenue
++ Payments
+
+Make dashboard look premium and easy to use.
+
+ Build payment integration with Paystack.
+
+Requirements:
+- Use environment variables: 
+- PAYSTACK_SECRET_KEY= 
+- PAYSTACK_PUBLIC_KEY=
+
+Pages:
+- Home
+- Free
+- VIP
+- History
+- Login / Signup
+- Admin Dashboard
+
+Payment Flow:
+1. User taps category
+2. If locked → show Pay button
+3. Initialize Paystack transaction
+4. User completes payment (including Paystack OTP flow if required)
+5. Verify payment on backend
+6. Unlock purchased category
+7. Save purchase in History
+8. Redirect user to success page
+
+Categories + Pricing: 
+Football Tips → GH₵40 
+Tennis Tips → GH₵30 
+Basketball Tips → GH₵35 
+Over Under → GH₵20 
+Single Game → GH₵15 
+Daily 25+ Odds → GH₵50 
+Ticket of The Day → GH₵25 
+Alternative Tips → GH₵20 
+Volleyball Tips → GH₵20 
+All Sport Combine → GH₵60
+
+Security:
+- Never expose secret key in frontend
+- Verify transactions server-side
+- Store transaction reference
+- Prevent duplicate unlocks
+- Protect webhook endpoint
+
+Generate and display: 
+Webhook URL: 
+https://YOUR-REPL-NAME.replit.app/api/paystack/webhook
+
+Callback URL: 
+https://YOUR-REPL-NAME.replit.app/payment/success
+
+VIP must open automatically after successful payment.
+
+Flow:
+
+User taps VIP prediction 
+↓ 
+Show price 
+↓ 
+Pay with Paystack 
+↓ 
+User completes payment (including OTP if Paystack requests) 
+↓ 
+Backend verifies transaction with Paystack 
+↓ 
+If verification = success:
+- set vip_access = true
+- unlock purchased category instantly
+- redirect user automatically to VIP page
+- show prediction immediately
+- save purchase in History 
+- ↓ 
+- Next time user opens app: 
+- VIP remains unlocked for purchased content
+
+Rules:
+- Never unlock before verification
+- Prevent duplicate unlocks
+- Store transaction reference
+- If payment fails → keep VIP locked
+- Show “Payment Successful — VIP Unlocked”
+- If user already purchased → skip payment and open directly
+
+Webhook: 
+https://YOUR-REPL-NAME.replit.app/api/paystack/webhook
+
+Callback: 
+https://YOUR-REPL-NAME.replit.app/payment/success
+
+⸻
+
+✅ COPY-PASTE REPLIT VERSION (GHS ↔ NGN + VIP PRICE)
+
+This includes:
+
+* Country selector (Ghana / Nigeria)
+* Auto currency switch
+* VIP price conversion
+* Display updated price
+* Ready for Paystack payment hook
+
+Create a VIP payment system that supports both Ghana and Nigeria users. Add a country selector during registration with options for Ghana and Nigeria. If Ghana is selected, display the VIP price in Ghana cedis (GHS). If Nigeria is selected, automatically convert the Ghana cedis price into Nigerian naira (NGN) using a fixed exchange rate and display the converted price. The system should show the correct currency based on the selected country and update the price instantly when the country changes. After payment or successful login, the system should store the user’s country and VIP status in localStorage and show a welcome message indicating they are a VIP user. The design should be simple, mobile-friendly, and ready for Paystack integration later.
+
+Add support for Nigeria to the existing Ghana VIP payment system. Keep the current Ghana (GHS) setup unchanged, but extend the system so that Nigerian users can also register, login, and make payments in Nigerian naira (NGN). Add a country selection option so users can choose between Ghana and Nigeria during registration or login. When Nigeria is selected, the VIP price should automatically convert from the Ghana cedis base price into Nigerian naira using a fixed exchange rate and display the correct amount in NGN. Ensure both Ghana and Nigeria users can separately unlock VIP access after payment, and store their country and VIP status correctly in localStorage. The system should clearly indicate whether the user is Ghanaian or Nigerian after login and show the correct currency for VIP access.
+
+⸻
+
+Update the admin dashboard so that every game added by the admin includes a result status system. Each game should show a status icon: a green check mark (✅) when the game is marked as won and a red cross (❌) when the game is marked as lost. The admin must have full control to manually approve and update the result of each game after it has finished before it is marked as won or lost. Only the admin can change or confirm the game result status. Users should only be able to view the final approved result, not change it. Ensure the system clearly displays won and lost games with the correct icons on the user side.
+
+Make sure the system includes everything previously requested: set kofigeorge663@gmail.com as the admin email for the admin dashboard, ensure only this email can access admin features, and include full support for both Ghana and Nigeria users with separate currency handling (GHS for Ghana and NGN for Nigeria with automatic conversion from the base price). Also ensure games can be added daily by the admin, with results marked using ✅ for won and ❌ for lost, and the admin must approve each result before it becomes final. Remove all demo games completely so the system starts empty. Finally, after setup is complete, generate and display the Webhook URL and callback (call) URL needed for payment integration so it can be connected to Paystack.
+
+Fix the Paystack payment error “Transaction amount not set” and “Payment init failed”. Go through the payment code and ensure the amount variable is properly defined before being sent to Paystack. The amount must never be empty, undefined, or null. Calculate the VIP price correctly and convert it into kobo (for Nigeria NGN) or pesewas (for Ghana GHS) by multiplying the amount by 100 before sending it to Paystack. Make sure the amount is always a valid number.
+
+Also ensure the Paystack setup includes a valid email, public key, currency (GHS for Ghana and NGN for Nigeria), and a correctly calculated amount. Add debugging logs to confirm the amount value before payment starts. Fix all issues causing payment initialization failure so both Ghana and Nigeria users can successfully start and complete transactions without errors.
+
+Fix all Paystack payment issues and ensure the system works perfectly for both Ghana (GHS) and Nigeria (NGN) users with correct amount conversion and successful payment initialization. After completing the setup and fixing all payment errors, automatically generate and display the real Callback URL and Webhook URL used in the system. Do not show examples or placeholders—only provide the actual working URLs from the project. These URLs must be active and ready to connect directly to Paystack for payment verification and VIP unlocking.
+
+Review and fix the entire project end-to-end so everything works correctly and consistently. Verify registration, login, VIP access flow, Ghana and Nigeria payment support, admin dashboard permissions, game publishing, payment processing, and user access. Ensure all broken logic, UI issues, currency handling, payment initialization issues, and navigation problems are resolved.
+
+Set the support team email across the platform to: multiplepredictions@gmail.com
+
+Keep the admin email as: kofigeorge663@gmail.com and ensure only this admin account has full dashboard access.
+
+Support both Ghana (GHS) and Nigeria (NGN) with automatic currency handling and successful VIP payment flow.
+
+Remove demo games and keep game management fully controlled by the admin dashboard. Admin should be able to add, edit, publish, approve results, mark games as won (✅) or lost (❌), and manage daily updates.
+
+After setup is complete, display the actual project Callback URL and actual project Webhook URL generated by the app configuration (not placeholders or examples).
+
+Update the platform wording so it clearly explains that outcomes are not guaranteed and users should make their own decisions, but keep the wording professional, concise, and trust-focused instead of overly prominent or discouraging.
+
+Fix the Paystack error: “Payment failed to start — Attribute callback must be a valid function”.
+
+Check the Paystack payment initialization and ensure the callback property is always defined as a real JavaScript function and not a string, null value, object, or undefined value.
+
+Validate the full Paystack setup and confirm:
+- callback is a proper function that runs after successful payment.
+- onClose is also a valid function.
+- amount is correctly calculated and never empty.
+- email is always present.
+- currency switches correctly between GHS and NGN.
+- Payment initialization does not run until all required values exist.
+
+After successful payment:
+1. Verify payment.
+2. Unlock VIP access automatically.
+3. Save VIP status.
+4. Redirect using the configured callback flow.
+
+Check the entire payment flow and remove any code causing invalid callback errors so payment starts successfully for both Ghana and Nigeria.
+
+Do not require Paystack dashboard Callback URL to start payments. Fix the payment code so Paystack initialization works even before dashboard configuration.
+
+The current error says: “Attribute callback must be a valid function”.
+
+Check the frontend Paystack integration and make sure callback inside PaystackPop.setup() is an actual JavaScript function and not a URL, text, undefined value, or empty field.
+
+Use the callback function only to handle successful payment inside the app and redirect users afterward. Keep webhook handling separate from callback logic.
+
+Also verify:
+- amount is valid
+- email exists
+- currency switches correctly between GHS and NGN
+- payment popup opens successfully
+- VIP unlock happens after successful verification
+
+After fixing everything, show the actual Callback URL and Webhook URL generated by the project configuration for later connection to Paystack dashboard.
+
+
+Fix the Nigeria payment flow and handle the Paystack error: “HTTP 500 Internal Server Error: Currency not supported by merchant”.
+
+Check the payment integration and ensure the system does not force NGN if the merchant account cannot process that currency.
+
+Update the logic to:
+- Detect supported currencies before initializing payment.
+- Use GHS for Ghana users.
+- Use NGN only if the merchant configuration supports NGN.
+- Show a clear user-friendly message if a selected currency is unavailable instead of failing payment.
+- Prevent payment initialization with unsupported currency values.
+- Validate amount, currency, email, and payment configuration before opening Paystack.
+
+Keep Ghana payments working and make Nigeria support compatible with the merchant configuration.
+
+Update the VIP access logic so access is tied to a game cycle instead of staying permanently unlocked.
+
+After a user purchases VIP and unlocks games, give them access only to the currently active game batch/day released by the admin.
+
+When the admin posts a new set of games for the next day or starts a new game cycle, automatically lock previous VIP access and require users to purchase access again to unlock the new games.
+
+Also add admin controls:
+- Create a new game cycle/day.
+- Publish new games.
+- Close completed games.
+- Automatically reset access for previous purchasers when new games go live.
+- Mark games as completed.
+- Control which users currently have access.
+
+Users should still be able to view their payment history and past game results, but new premium games must stay locked until access is purchased for that cycle.
+
+Do a full project review and make sure the entire application is production-ready and works correctly end-to-end. Audit and fix all pages, components, backend logic, frontend UI, routing, authentication, storage, payments, admin controls, and mobile experience.
+
+Verify and fix:
+- Registration and login flow
+- User sessions and logout
+- VIP purchase and unlock flow
+- Ghana (GHS) and Nigeria (NGN) support
+- Currency handling and validation
+- Payment initialization and successful completion
+- Callback and webhook functionality
+- Payment verification before unlocking access
+- Admin dashboard permissions
+- Admin email access control (kofigeorge663@gmail.com)
+- Support email display (multiplepredictions@gmail.com)
+- Daily game posting workflow
+- Game approval flow
+- Result status using ✅ won and ❌ lost
+- Automatic locking when a new game cycle is published
+- History and completed games
+- Mobile responsiveness
+- Installable PWA behavior
+- Error handling and loading states
+- Remove demo content
+- Secure routes and prevent unauthorized access
+- Clean design and fast performance
+
+Run final validation and make sure there are no broken buttons, empty pages, failed redirects, payment crashes, missing data, or unfinished features. After completion, provide the actual project Callback URL and actual project Webhook URL generated by the project configuration.
+
+Do a complete review of the payment system only and make sure everything is fully working and reliable.
+
+Check and fix:
+- Paystack payment initialization
+- Ghana (GHS) payment flow
+- Nigeria (NGN) payment flow
+- Currency selection and conversion
+- Amount calculation and ensure amount is never empty
+- Payment popup opening correctly
+- Public key configuration
+- Callback function handling
+- Webhook handling
+- Payment verification before unlocking VIP
+- Auto VIP unlock after successful payment
+- Lock access if payment fails or is cancelled
+- Prevent duplicate payments
+- Save payment history
+- Handle payment errors gracefully
+- Ensure users cannot unlock content without successful payment
+- Validate email, amount, currency, and transaction reference before processing
+
+Make the payment system stable and production-ready so users can complete purchases successfully without errors. After completion, provide the actual Callback URL and actual Webhook URL generated by the project configuration, not placeholders or examples
+
+Update the VIP access logic so users only unlock the exact content they paid for.
+
+If a user pays for a specific game, category, day, package, or prediction set, unlock only that purchased content and keep all other locked content protected.
+
+Requirements:
+- Each payment must be linked to a specific content ID or package.
+- Payment verification must happen before access is granted.
+- Users should only see content they purchased.
+- Locked content must remain inaccessible until separately purchased.
+- Store purchase history for each user.
+- If admin posts new games later, previously unlocked content should remain visible only if it belongs to that user’s purchased package, while new content stays locked until purchased.
+- Prevent one payment from unlocking everything.
+- Keep access control secure across login sessions and devices where applicable.
+- Show users which items are unlocked and which still require payment.
+
+Upgrade the admin dashboard with advanced game management controls.
+
+Allow admin to edit and update predictions even after games have already been published. Admin should be able to modify game details, prediction text, odds, category, and status at any time.
+
+Add visibility controls for each game:
+- Visible → users can see it (if they have access)
+- Invisible → hide it from users without deleting it
+
+Requirements:
+- Admin can publish games.
+- Admin can edit published games.
+- Admin can hide/unhide games instantly.
+- Hidden games should not appear to users.
+- Editing should update immediately.
+- Keep version history or activity logs showing what was changed and when.
+- Preserve result tracking (✅ won / ❌ lost).
+- Access permissions must remain intact so users only see content they purchased or were granted.
+- Admin actions should work without breaking existing purchases or VIP access.

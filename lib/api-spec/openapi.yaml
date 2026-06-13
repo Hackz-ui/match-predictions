@@ -1,22 +1,39 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: TipsMaster API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: predictions
+    description: Prediction management
+  - name: categories
+    description: Prediction categories
+  - name: cycles
+    description: Game cycles
+  - name: payments
+    description: Payment operations
+  - name: access
+    description: VIP access control
+  - name: users
+    description: User management
+  - name: analytics
+    description: Dashboard analytics
+  - name: notifications
+    description: Admin notifications
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +41,672 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # AUTH
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  # CATEGORIES
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [categories]
+      summary: List all categories with prices
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  # GAME CYCLES
+  /cycles:
+    get:
+      operationId: listCycles
+      tags: [cycles]
+      summary: List game cycles
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GameCycle"
+    post:
+      operationId: createCycle
+      tags: [cycles]
+      summary: Create a new game cycle (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GameCycleInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameCycle"
+
+  /cycles/active:
+    get:
+      operationId: getActiveCycle
+      tags: [cycles]
+      summary: Get the currently active game cycle
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameCycle"
+        "404":
+          description: No active cycle
+
+  /cycles/{id}:
+    get:
+      operationId: getCycle
+      tags: [cycles]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameCycle"
+    patch:
+      operationId: updateCycle
+      tags: [cycles]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GameCycleUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameCycle"
+
+  /cycles/{id}/close:
+    post:
+      operationId: closeCycle
+      tags: [cycles]
+      summary: Close a game cycle (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GameCycle"
+
+  # PREDICTIONS
+  /predictions:
+    get:
+      operationId: listPredictions
+      tags: [predictions]
+      summary: List predictions
+      parameters:
+        - name: categoryId
+          in: query
+          schema:
+            type: integer
+        - name: cycleId
+          in: query
+          schema:
+            type: integer
+        - name: isFree
+          in: query
+          schema:
+            type: boolean
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Prediction"
+    post:
+      operationId: createPrediction
+      tags: [predictions]
+      summary: Create a prediction (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PredictionInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prediction"
+
+  /predictions/{id}:
+    get:
+      operationId: getPrediction
+      tags: [predictions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prediction"
+    patch:
+      operationId: updatePrediction
+      tags: [predictions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PredictionUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prediction"
+    delete:
+      operationId: deletePrediction
+      tags: [predictions]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /predictions/{id}/result:
+    patch:
+      operationId: setPredictionResult
+      tags: [predictions]
+      summary: Set win/loss result (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PredictionResultInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prediction"
+
+  /predictions/{id}/visibility:
+    patch:
+      operationId: setPredictionVisibility
+      tags: [predictions]
+      summary: Show/hide a prediction (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VisibilityInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Prediction"
+
+  # PAYMENTS
+  /payments/initialize:
+    post:
+      operationId: initializePayment
+      tags: [payments]
+      summary: Initialize a Paystack payment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInitInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentInitResponse"
+
+  /payments/verify:
+    post:
+      operationId: verifyPayment
+      tags: [payments]
+      summary: Verify payment and unlock VIP access
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentVerifyInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentVerifyResponse"
+
+  /payments:
+    get:
+      operationId: listPayments
+      tags: [payments]
+      summary: List all payments (admin)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+
+  /payments/my:
+    get:
+      operationId: getMyPayments
+      tags: [payments]
+      summary: Get current user's payment history
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+
+  /paystack/webhook:
+    post:
+      operationId: paystackWebhook
+      tags: [payments]
+      summary: Paystack webhook handler
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ACCESS
+  /access/my:
+    get:
+      operationId: getMyAccess
+      tags: [access]
+      summary: Get current user's VIP access list
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VipAccess"
+
+  /access/grant:
+    post:
+      operationId: grantAccess
+      tags: [access]
+      summary: Grant VIP access manually (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GrantAccessInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VipAccess"
+
+  /access/{id}:
+    delete:
+      operationId: revokeAccess
+      tags: [access]
+      summary: Revoke VIP access (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # USERS
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users (admin)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserDetail"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDetail"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /users/{id}/ban:
+    patch:
+      operationId: banUser
+      tags: [users]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDetail"
+
+  /users/{id}/unban:
+    patch:
+      operationId: unbanUser
+      tags: [users]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserDetail"
+
+  # ANALYTICS
+  /analytics/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [analytics]
+      summary: Get admin dashboard stats
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /analytics/revenue:
+    get:
+      operationId: getRevenueChart
+      tags: [analytics]
+      summary: Get revenue chart data (last 30 days)
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RevenueDataPoint"
+
+  /analytics/categories:
+    get:
+      operationId: getCategoryStats
+      tags: [analytics]
+      summary: Get per-category sales stats
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CategoryStat"
+
+  # NOTIFICATIONS
+  /notifications/send:
+    post:
+      operationId: sendNotification
+      tags: [notifications]
+      summary: Send announcement to all users (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      summary: Get notifications for current user
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +714,434 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required: [message]
+
+    # AUTH
+    RegisterInput:
+      type: object
+      required: [name, email, password, country]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        country:
+          type: string
+          enum: [GH, NG]
+        phone:
+          type: ["string", "null"]
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    User:
+      type: object
+      required: [id, name, email, country, isAdmin, isBanned, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        country:
+          type: string
+        isAdmin:
+          type: boolean
+        isBanned:
+          type: boolean
+        createdAt:
+          type: string
+
+    UserDetail:
+      type: object
+      required: [id, name, email, country, isAdmin, isBanned, createdAt, totalSpent, purchaseCount]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        country:
+          type: string
+        phone:
+          type: ["string", "null"]
+        isAdmin:
+          type: boolean
+        isBanned:
+          type: boolean
+        createdAt:
+          type: string
+        totalSpent:
+          type: number
+        purchaseCount:
+          type: integer
+
+    AuthResponse:
+      type: object
+      required: [user, token]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        token:
+          type: string
+
+    # CATEGORIES
+    Category:
+      type: object
+      required: [id, name, slug, icon, priceGhs, priceNgn, description]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        icon:
+          type: string
+        priceGhs:
+          type: number
+        priceNgn:
+          type: number
+        description:
+          type: string
+
+    # GAME CYCLES
+    GameCycle:
+      type: object
+      required: [id, title, status, startDate, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        status:
+          type: string
+          enum: [active, closed]
+        startDate:
+          type: string
+        endDate:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    GameCycleInput:
+      type: object
+      required: [title, startDate]
+      properties:
+        title:
+          type: string
+        startDate:
+          type: string
+
+    GameCycleUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        status:
+          type: string
+
+    # PREDICTIONS
+    Prediction:
+      type: object
+      required: [id, title, content, categoryId, categoryName, categoryIcon, isFree, isVisible, isPublished, result, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        tip:
+          type: ["string", "null"]
+        odds:
+          type: ["string", "null"]
+        match:
+          type: ["string", "null"]
+        categoryId:
+          type: integer
+        categoryName:
+          type: string
+        categoryIcon:
+          type: string
+        cycleId:
+          type: ["integer", "null"]
+        cycleTitle:
+          type: ["string", "null"]
+        isFree:
+          type: boolean
+        isVisible:
+          type: boolean
+        isPublished:
+          type: boolean
+        result:
+          type: ["string", "null"]
+          enum: ["won", "lost", null]
+        scheduledAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    PredictionInput:
+      type: object
+      required: [title, content, categoryId, isFree]
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        tip:
+          type: string
+        odds:
+          type: string
+        match:
+          type: string
+        categoryId:
+          type: integer
+        cycleId:
+          type: ["integer", "null"]
+        isFree:
+          type: boolean
+        isVisible:
+          type: boolean
+        isPublished:
+          type: boolean
+        scheduledAt:
+          type: ["string", "null"]
+
+    PredictionUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        content:
+          type: string
+        tip:
+          type: string
+        odds:
+          type: string
+        match:
+          type: string
+        categoryId:
+          type: integer
+        cycleId:
+          type: ["integer", "null"]
+        isFree:
+          type: boolean
+        isVisible:
+          type: boolean
+        isPublished:
+          type: boolean
+        scheduledAt:
+          type: ["string", "null"]
+
+    PredictionResultInput:
+      type: object
+      required: [result]
+      properties:
+        result:
+          type: string
+          enum: [won, lost]
+
+    VisibilityInput:
+      type: object
+      required: [isVisible]
+      properties:
+        isVisible:
+          type: boolean
+
+    # PAYMENTS
+    PaymentInitInput:
+      type: object
+      required: [categoryId, cycleId, country]
+      properties:
+        categoryId:
+          type: integer
+        cycleId:
+          type: integer
+        country:
+          type: string
+          enum: [GH, NG]
+
+    PaymentInitResponse:
+      type: object
+      required: [authorizationUrl, reference, accessCode]
+      properties:
+        authorizationUrl:
+          type: string
+        reference:
+          type: string
+        accessCode:
+          type: string
+
+    PaymentVerifyInput:
+      type: object
+      required: [reference]
+      properties:
+        reference:
+          type: string
+
+    PaymentVerifyResponse:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        access:
+          $ref: "#/components/schemas/VipAccess"
+
+    Payment:
+      type: object
+      required: [id, userId, userEmail, userName, categoryId, categoryName, cycleId, amount, currency, status, reference, createdAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        userEmail:
+          type: string
+        userName:
+          type: string
+        categoryId:
+          type: integer
+        categoryName:
+          type: string
+        cycleId:
+          type: integer
+        amount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [pending, success, failed]
+        reference:
+          type: string
+        country:
+          type: string
+        createdAt:
+          type: string
+
+    # VIP ACCESS
+    VipAccess:
+      type: object
+      required: [id, userId, categoryId, categoryName, cycleId, cycleTitle, grantedAt]
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        categoryId:
+          type: integer
+        categoryName:
+          type: string
+        cycleId:
+          type: integer
+        cycleTitle:
+          type: string
+        grantedAt:
+          type: string
+
+    GrantAccessInput:
+      type: object
+      required: [userId, categoryId, cycleId]
+      properties:
+        userId:
+          type: integer
+        categoryId:
+          type: integer
+        cycleId:
+          type: integer
+
+    # ANALYTICS
+    DashboardStats:
+      type: object
+      required: [totalUsers, totalVipUsers, todayRevenue, totalRevenue, activePredictions, recentPaymentsCount, activeCycleTitle]
+      properties:
+        totalUsers:
+          type: integer
+        totalVipUsers:
+          type: integer
+        todayRevenue:
+          type: number
+        totalRevenue:
+          type: number
+        activePredictions:
+          type: integer
+        recentPaymentsCount:
+          type: integer
+        activeCycleTitle:
+          type: ["string", "null"]
+
+    RevenueDataPoint:
+      type: object
+      required: [date, amount, count]
+      properties:
+        date:
+          type: string
+        amount:
+          type: number
+        count:
+          type: integer
+
+    CategoryStat:
+      type: object
+      required: [categoryId, categoryName, revenue, purchases]
+      properties:
+        categoryId:
+          type: integer
+        categoryName:
+          type: string
+        revenue:
+          type: number
+        purchases:
+          type: integer
+
+    # NOTIFICATIONS
+    NotificationInput:
+      type: object
+      required: [title, message]
+      properties:
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+          enum: [announcement, popup]
+
+    Notification:
+      type: object
+      required: [id, title, message, type, createdAt]
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        message:
+          type: string
+        type:
+          type: string
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
