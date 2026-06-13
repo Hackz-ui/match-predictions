@@ -10,14 +10,11 @@ import {
   type Prediction,
   type PaymentInitInputCountry,
 } from "@workspace/api-client-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Lock, Crown, ArrowLeft, CheckCircle, XCircle, Clock, Trophy, AlertTriangle } from "lucide-react";
-import { Link } from "wouter";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { format } from "date-fns";
 
 declare global {
   interface Window {
@@ -36,21 +33,9 @@ declare global {
 }
 
 function ResultBadge({ result }: { result?: string | null }) {
-  if (!result || result === "pending") return (
-    <Badge variant="outline" className="text-muted-foreground border-border/50 gap-1">
-      <Clock className="w-3 h-3" /> Pending
-    </Badge>
-  );
-  if (result === "won") return (
-    <Badge className="bg-green-500/20 text-green-400 border-green-500/30 gap-1">
-      <CheckCircle className="w-3 h-3" /> Won
-    </Badge>
-  );
-  return (
-    <Badge className="bg-red-500/20 text-red-400 border-red-500/30 gap-1">
-      <XCircle className="w-3 h-3" /> Lost
-    </Badge>
-  );
+  if (result === "won") return <span className="text-xs font-semibold text-[#22c55e] bg-[#14532d]/60 px-2 py-0.5 rounded-full">✅ Won</span>;
+  if (result === "lost") return <span className="text-xs font-semibold text-[#ef4444] bg-[#7f1d1d]/60 px-2 py-0.5 rounded-full">❌ Lost</span>;
+  return <span className="text-xs font-semibold text-[#888] bg-white/5 px-2 py-0.5 rounded-full">⏳ Pending</span>;
 }
 
 export default function VipDetail() {
@@ -107,11 +92,7 @@ export default function VipDetail() {
     try {
       const price = getPrice();
       const res = await initPayment({
-        data: {
-          categoryId: catId,
-          cycleId: activeCycle.id,
-          country: price.country,
-        },
+        data: { categoryId: catId, cycleId: activeCycle.id, country: price.country },
       });
 
       if (!window.PaystackPop) {
@@ -129,7 +110,7 @@ export default function VipDetail() {
         onSuccess: async (transaction) => {
           try {
             await verifyPay({ data: { reference: transaction.reference } });
-            toast({ title: "Payment Successful!", description: `You now have access to ${category.name} for this cycle.` });
+            toast({ title: "🎉 Payment Successful!", description: `You now have access to ${category.name}.` });
             queryClient.invalidateQueries({ queryKey: ["getMyAccess"] });
             refetchPreds();
           } catch {
@@ -153,18 +134,22 @@ export default function VipDetail() {
 
   if (catLoading) {
     return (
-      <div className="container mx-auto px-4 py-16 max-w-4xl animate-pulse">
-        <div className="h-8 bg-card rounded w-1/3 mb-8" />
-        <div className="h-64 bg-card rounded mb-6" />
+      <div className="flex flex-col animate-pulse p-4 gap-4">
+        <div className="h-8 bg-[#1a1a1a] rounded-lg w-2/3" />
+        <div className="h-32 bg-[#141414] rounded-xl border border-white/8" />
+        <div className="h-24 bg-[#141414] rounded-xl border border-white/8" />
       </div>
     );
   }
 
   if (!category) {
     return (
-      <div className="container mx-auto px-4 py-16 text-center">
-        <p className="text-muted-foreground">Category not found.</p>
-        <Button asChild className="mt-4"><Link href="/vip">Back to VIP</Link></Button>
+      <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
+        <p className="text-4xl mb-4">🔍</p>
+        <p className="text-white font-semibold mb-4">Category not found</p>
+        <Link href="/vip" className="text-sm font-semibold text-black bg-[#f5a623] px-4 py-2 rounded-lg">
+          Back to VIP
+        </Link>
       </div>
     );
   }
@@ -172,129 +157,110 @@ export default function VipDetail() {
   const price = getPrice();
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-4xl">
-      <Link href="/vip" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary mb-8 transition-colors">
-        <ArrowLeft className="w-4 h-4" /> Back to Categories
-      </Link>
-
-      <div className="flex items-start gap-4 mb-8">
-        <div className="h-14 w-14 rounded-xl bg-background border border-border flex items-center justify-center text-3xl shrink-0">
+    <div className="flex flex-col">
+      <div className="flex items-center gap-3 px-4 py-4 border-b border-white/8">
+        <button onClick={() => navigate("/vip")} className="text-[#888] hover:text-white transition-colors">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M19 12H5M12 5l-7 7 7 7"/>
+          </svg>
+        </button>
+        <div className="w-10 h-10 rounded-full bg-[#1e3a1e] flex items-center justify-center text-xl">
           {category.icon}
         </div>
-        <div>
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-3xl font-bold text-white">{category.name}</h1>
-            {hasAccess ? (
-              <Badge className="bg-primary/20 text-primary border-primary/30">
-                <Crown className="w-3 h-3 mr-1" /> Unlocked
-              </Badge>
-            ) : (
-              <Badge variant="outline" className="text-muted-foreground border-border/50">
-                <Lock className="w-3 h-3 mr-1" /> Locked
-              </Badge>
-            )}
-          </div>
-          <p className="text-muted-foreground">{category.description}</p>
+        <div className="flex-1">
+          <p className="font-bold text-white text-base leading-tight">{category.name}</p>
           {activeCycle && (
-            <p className="text-sm text-muted-foreground mt-1">
-              Cycle: <span className="text-white font-medium">{activeCycle.title}</span>
-            </p>
+            <p className="text-xs text-[#666]">{activeCycle.title}</p>
           )}
         </div>
+        {hasAccess ? (
+          <span className="text-xs text-[#22c55e] font-semibold bg-[#14532d]/60 px-2 py-1 rounded-full">✅ Unlocked</span>
+        ) : (
+          <span className="text-xs text-[#888] font-semibold bg-white/5 px-2 py-1 rounded-full">🔒 Locked</span>
+        )}
       </div>
 
       {!hasAccess && (
-        <Card className="bg-card border-primary/30 shadow-[0_0_20px_rgba(245,158,11,0.08)] mb-8">
-          <CardContent className="p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="mx-4 mt-4 rounded-xl border border-[#f5a623]/30 bg-[#f5a623]/5 p-4">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <p className="text-white font-semibold text-lg mb-1">Unlock {category.name} Predictions</p>
-              <p className="text-muted-foreground text-sm">Get full access for the current cycle. One-time payment.</p>
+              <p className="font-semibold text-white text-sm mb-1">Unlock {category.name}</p>
+              <p className="text-xs text-[#888]">One-time payment · Current cycle only</p>
             </div>
-            <div className="flex flex-col items-center sm:items-end gap-2">
-              <span className="text-3xl font-bold text-primary">{price.label}</span>
-              {!user ? (
-                <Button asChild size="lg" className="w-full sm:w-auto">
-                  <Link href="/login">Login to Purchase</Link>
-                </Button>
-              ) : (
-                <Button size="lg" onClick={handlePurchase} disabled={paymentLoading} className="w-full sm:w-auto">
-                  {paymentLoading ? "Processing..." : "Purchase Access"}
-                </Button>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+            <span className="text-2xl font-bold text-[#f5a623] shrink-0">{price.label}</span>
+          </div>
+          {!activeCycle ? (
+            <p className="text-xs text-[#888] mt-3 text-center">No active cycle — check back soon</p>
+          ) : !user ? (
+            <Link
+              href="/login"
+              className="block w-full mt-3 bg-[#f5a623] text-black font-bold text-sm py-3 rounded-xl text-center"
+            >
+              Login to Purchase
+            </Link>
+          ) : (
+            <button
+              onClick={handlePurchase}
+              disabled={paymentLoading}
+              className="w-full mt-3 bg-[#f5a623] text-black font-bold text-sm py-3 rounded-xl disabled:opacity-60 active:scale-[0.98] transition-transform"
+            >
+              {paymentLoading ? "Processing…" : `Pay ${price.label}`}
+            </button>
+          )}
+        </div>
       )}
 
       {hasAccess ? (
         predsLoading ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} className="bg-card border-border/50 animate-pulse h-24" />
+          <div className="flex flex-col gap-3 p-4 mt-2">
+            {[1, 2, 3].map(i => (
+              <div key={i} className="h-28 bg-[#141414] rounded-xl border border-white/8 animate-pulse" />
             ))}
           </div>
-        ) : predictions && predictions.length > 0 ? (
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold text-white mb-4 flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-primary" /> Current Predictions
-            </h2>
+        ) : predictions && predictions.filter((p: Prediction) => !p.isFree).length > 0 ? (
+          <div className="flex flex-col mt-2">
+            <p className="text-xs text-[#888] uppercase tracking-wider font-semibold px-4 py-3">Predictions</p>
             {predictions.filter((p: Prediction) => !p.isFree).map((pred: Prediction) => (
-              <Card key={pred.id} className="bg-card border-border/50 hover:border-border transition-colors">
-                <CardContent className="p-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <p className="font-semibold text-white">{pred.match ?? pred.title}</p>
-                        <ResultBadge result={pred.result} />
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-2 line-clamp-2">{pred.content}</p>
-                      <div className="flex flex-wrap gap-4 text-sm">
-                        {pred.tip && (
-                          <span className="text-muted-foreground">
-                            Tip: <span className="text-primary font-semibold">{pred.tip}</span>
-                          </span>
-                        )}
-                        {pred.odds && (
-                          <span className="text-muted-foreground">
-                            Odds: <span className="text-white font-medium">{pred.odds}</span>
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {pred.scheduledAt && (
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
-                        <Clock className="w-3 h-3" />
-                        {new Date(pred.scheduledAt).toLocaleString()}
-                      </div>
-                    )}
+              <div key={pred.id} className="px-4 py-4 border-b border-white/8">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="font-semibold text-white text-base">{pred.match ?? pred.title}</p>
+                  <ResultBadge result={pred.result} />
+                </div>
+                {pred.content && <p className="text-sm text-[#888] mb-3 leading-relaxed">{pred.content}</p>}
+                <div className="flex gap-3">
+                  <div className="bg-[#141414] border border-white/8 rounded-lg px-3 py-1.5 flex-1">
+                    <p className="text-[10px] text-[#666] uppercase tracking-wider mb-0.5">Tip</p>
+                    <p className="text-sm font-bold text-white">{pred.tip ?? "—"}</p>
                   </div>
-                </CardContent>
-              </Card>
+                  <div className="bg-[#141414] border border-white/8 rounded-lg px-3 py-1.5 flex-1">
+                    <p className="text-[10px] text-[#666] uppercase tracking-wider mb-0.5">Odds</p>
+                    <p className="text-sm font-bold text-[#f5a623]">{pred.odds ?? "—"}</p>
+                  </div>
+                </div>
+                {pred.scheduledAt && (
+                  <p className="text-xs text-[#555] mt-2">🕐 {format(new Date(pred.scheduledAt), "MMM d, h:mm a")}</p>
+                )}
+              </div>
             ))}
           </div>
         ) : (
-          <Card className="bg-card border-border/50">
-            <CardContent className="p-8 text-center">
-              <Trophy className="w-12 h-12 text-primary mx-auto mb-4 opacity-50" />
-              <p className="text-white font-medium mb-1">No predictions yet</p>
-              <p className="text-muted-foreground text-sm">Predictions for this cycle will appear here soon. Check back shortly!</p>
-            </CardContent>
-          </Card>
+          <div className="mx-4 mt-4 rounded-xl border border-white/8 bg-[#141414] px-4 py-10 text-center">
+            <p className="text-2xl mb-2">🏆</p>
+            <p className="text-white font-medium text-sm mb-1">No predictions yet</p>
+            <p className="text-[#555] text-xs">Predictions for this cycle will appear here soon.</p>
+          </div>
         )
       ) : (
-        <Card className="bg-card border-border/50">
-          <CardContent className="p-8 text-center">
-            <Lock className="w-12 h-12 text-primary mx-auto mb-4 opacity-50" />
-            <p className="text-white font-medium mb-1">Predictions are locked</p>
-            <p className="text-muted-foreground text-sm">Purchase access above to reveal all predictions for this category.</p>
-          </CardContent>
-        </Card>
+        <div className="mx-4 mt-4 rounded-xl border border-white/8 bg-[#141414] px-4 py-10 text-center">
+          <p className="text-2xl mb-2">🔒</p>
+          <p className="text-white font-medium text-sm mb-1">Predictions are locked</p>
+          <p className="text-[#555] text-xs">Purchase access above to reveal all predictions.</p>
+        </div>
       )}
 
-      <div className="mt-8 flex items-start gap-3 p-4 rounded-lg bg-card border border-border/50 text-sm text-muted-foreground">
-        <AlertTriangle className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-        <p>Predictions are for informational purposes only. Outcomes are not guaranteed — please bet responsibly.</p>
-      </div>
+      <p className="text-center text-xs text-[#555] px-4 py-6">
+        Predictions are for informational purposes. Bet responsibly.
+      </p>
     </div>
   );
 }

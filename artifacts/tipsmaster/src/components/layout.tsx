@@ -1,105 +1,108 @@
 import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
-import { Button } from "@/components/ui/button";
-import { LogOut, Trophy, User as UserIcon } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function Navbar() {
   const { user, logout } = useAuth();
-  const [location] = useLocation();
-
-  const handleLogout = () => {
-    logout();
-  };
 
   return (
-    <nav className="border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-50 bg-[#0a0a0a] border-b border-white/10">
+      <div className="flex items-center justify-between px-4 h-14 max-w-xl mx-auto">
         <Link href="/" className="flex items-center gap-2">
-          <Trophy className="h-6 w-6 text-primary" />
-          <span className="font-bold text-xl tracking-tight text-white">Tips<span className="text-primary">Master</span></span>
+          <div className="w-8 h-8 rounded-md bg-[#f5a623] flex items-center justify-center shrink-0">
+            <span className="text-black text-base">🏆</span>
+          </div>
+          <span className="font-bold text-lg text-white tracking-tight">
+            Tips<span className="text-[#f5a623]">Master</span>
+          </span>
         </Link>
-
-        <div className="hidden md:flex items-center gap-6">
-          <Link href="/free" className={`text-sm font-medium transition-colors hover:text-primary ${location === '/free' ? 'text-primary' : 'text-muted-foreground'}`}>
-            Free Tips
-          </Link>
-          <Link href="/vip" className={`text-sm font-medium transition-colors hover:text-primary ${location === '/vip' ? 'text-primary' : 'text-muted-foreground'}`}>
-            VIP Access
-          </Link>
-        </div>
 
         <div className="flex items-center gap-4">
           {user ? (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="relative h-8 w-8 rounded-full border border-border">
-                  <UserIcon className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56" align="end" forceMount>
-                <div className="flex items-center justify-start gap-2 p-2">
-                  <div className="flex flex-col space-y-1 leading-none">
-                    <p className="font-medium text-sm text-foreground">{user.name}</p>
-                    <p className="w-[200px] truncate text-xs text-muted-foreground">
-                      {user.email}
-                    </p>
-                  </div>
-                </div>
-                <DropdownMenuItem asChild>
-                  <Link href="/history" className="cursor-pointer">My Access & History</Link>
-                </DropdownMenuItem>
-                {user.isAdmin && (
-                  <DropdownMenuItem asChild>
-                    <Link href="/admin" className="cursor-pointer text-primary">Admin Dashboard</Link>
-                  </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={handleLogout} className="text-destructive cursor-pointer">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Log out</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          ) : (
             <>
-              <Link href="/login" className="text-sm font-medium text-muted-foreground hover:text-primary transition-colors hidden sm:block">
+              {user.isAdmin && (
+                <Link href="/admin" className="flex items-center gap-1.5 text-[#a0a0a0] hover:text-white transition-colors">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  </svg>
+                  <span className="text-sm font-medium">Admin</span>
+                </Link>
+              )}
+              <button
+                onClick={() => logout()}
+                className="text-[#a0a0a0] hover:text-white transition-colors"
+                title="Logout"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                  <polyline points="16,17 21,12 16,7"/>
+                  <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+              </button>
+            </>
+          ) : (
+            <div className="flex items-center gap-3">
+              <Link href="/login" className="text-sm font-medium text-[#a0a0a0] hover:text-white transition-colors">
                 Login
               </Link>
-              <Button asChild size="sm">
-                <Link href="/register">Join Now</Link>
-              </Button>
-            </>
+              <Link href="/register" className="text-sm font-semibold text-black bg-[#f5a623] hover:bg-[#e09514] px-3 py-1.5 rounded-md transition-colors">
+                Register
+              </Link>
+            </div>
           )}
         </div>
       </div>
-    </nav>
+    </header>
+  );
+}
+
+export function TabNav() {
+  const [location, navigate] = useLocation();
+
+  const tabs = [
+    { label: "FREE", href: "/free" },
+    { label: "VIP", href: "/vip" },
+    { label: "HISTORY", href: "/history" },
+  ];
+
+  const active = tabs.find(t => location.startsWith(t.href))?.href ?? "/vip";
+
+  return (
+    <div className="sticky top-14 z-40 bg-[#0a0a0a] border-b border-white/10">
+      <div className="flex max-w-xl mx-auto">
+        {tabs.map(tab => {
+          const isActive = active === tab.href;
+          return (
+            <button
+              key={tab.href}
+              onClick={() => navigate(tab.href)}
+              className={`flex-1 py-3.5 text-sm font-semibold tracking-wider transition-colors relative ${
+                isActive ? "text-[#f5a623]" : "text-[#6b6b6b] hover:text-[#a0a0a0]"
+              }`}
+            >
+              {tab.label}
+              {isActive && (
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-10 h-0.5 bg-[#f5a623] rounded-full" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
 export function MainLayout({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  const showTabs = ["/free", "/vip", "/history"].some(p => location.startsWith(p)) || location === "/";
+
   return (
-    <div className="min-h-screen bg-background flex flex-col text-foreground selection:bg-primary/30">
+    <div className="min-h-screen bg-[#0a0a0a] flex flex-col text-white">
       <Navbar />
-      <main className="flex-1 flex flex-col">
+      {showTabs && <TabNav />}
+      <main className="flex-1 flex flex-col max-w-xl mx-auto w-full">
         {children}
       </main>
-      <footer className="border-t border-border py-8 bg-card">
-        <div className="container mx-auto px-4 text-center">
-          <div className="flex items-center justify-center gap-2 mb-4">
-            <Trophy className="h-5 w-5 text-primary" />
-            <span className="font-bold text-lg text-white">Tips<span className="text-primary">Master</span></span>
-          </div>
-          <p className="text-sm text-muted-foreground mb-4">
-            Predictions are for informational purposes. Outcomes are not guaranteed — always make your own decisions.
-          </p>
-          <div className="flex flex-col md:flex-row justify-center items-center gap-2 text-sm text-muted-foreground">
-            <span>Contact: multiplepredictions@gmail.com</span>
-            <span className="hidden md:inline">•</span>
-            <span>&copy; {new Date().getFullYear()} TipsMaster. All rights reserved.</span>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
