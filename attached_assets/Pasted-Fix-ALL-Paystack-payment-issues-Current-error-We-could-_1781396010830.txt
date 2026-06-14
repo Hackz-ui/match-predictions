@@ -1,0 +1,495 @@
+Fix ALL Paystack payment issues.
+
+Current error: 
+"We could not start this transaction — Please enter a valid Key"
+
+Check and fix:
+
+1. Read keys ONLY from environment variables: 
+2. PAYSTACK_SECRET_KEY 
+3. PAYSTACK_PUBLIC_KEY
+
+2. Never hardcode keys.
+
+3. Frontend must use ONLY: 
+4. PAYSTACK_PUBLIC_KEY
+
+4. Backend must use ONLY: 
+5. PAYSTACK_SECRET_KEY
+
+5. Validate keys exist before starting payment.
+
+6. If key missing: 
+7. Show: 
+8. "Payment temporarily unavailable"
+
+7. Fix initialize transaction endpoint.
+
+8. Fix callback URL.
+
+9. Fix webhook verification.
+
+10. Verify transaction before unlocking VIP.
+
+11. Add error logs.
+
+12. Handle:
+- Invalid key
+- Expired key
+- Empty key
+- Wrong environment
+- Failed initialization
+
+13. Test complete payment flow: 
+14. Open Paystack 
+15. → OTP if required 
+16. → Success 
+17. → Verify 
+18. → Unlock VIP 
+19. → Save History
+
+14. Do not unlock if payment verification fails.
+
+15. Show user-friendly error messages.
+
+Fix ALL transaction and payment issues across the website.
+
+Goal: 
+Payment must work smoothly with no broken flow.
+
+Fix:
+
+1. Payment Initialization
+- Prevent failed transaction creation
+- Validate required payment fields
+- Validate amount > 0
+- Validate email exists
+
+2. Paystack Integration
+- Use environment variables only: 
+- PAYSTACK_PUBLIC_KEY 
+- PAYSTACK_SECRET_KEY
+- Prevent invalid or empty key errors
+- Prevent wrong environment usage
+
+3. Transaction Verification
+- Verify payment server-side
+- Unlock only after successful verification
+- Reject failed/abandoned payments
+
+4. OTP Flow
+- Allow Paystack OTP pages normally
+- Wait for confirmation before unlocking
+
+5. Webhook
+- Receive events correctly
+- Ignore duplicate events
+- Retry safely
+
+6. Callback
+- Redirect correctly after payment
+- Show success/failure page
+
+7. Unlock Logic
+- VIP unlock automatically after success
+- Save purchase in History
+- Keep access after refresh
+
+8. Error Handling 
+9. Show clear messages:
+- Payment unavailable
+- Transaction failed
+- Verification failed
+- Try again later
+
+9. Logs
+- Save payment reference
+- Save payment status
+- Save unlock status
+
+10. Testing 
+11. Test: 
+12. Open payment 
+13. → Pay 
+14. → OTP 
+15. → Success 
+16. → Verify 
+17. → Unlock 
+18. → History updated
+
+Everything should be stable and prevent transaction errors.
+
+Support payments for both Ghana and Nigeria.
+
+Countries: 
+🇬🇭 Ghana → GHS 
+🇳🇬 Nigeria → NGN
+
+Payment Rules:
+- Detect user's country
+- Ghana → charge in GHS
+- Nigeria → charge in NGN
+
+Examples: 
+Football Tips: 
+GH₵40 (Ghana) 
+₦ equivalent amount (Nigeria)
+
+Requirements:
+- Paystack supports both currencies
+- Initialize transactions with correct currency
+- Verify transactions server-side
+- Support OTP if required
+- Unlock VIP only after successful verification
+- Save purchase history
+
+Payment Flow: 
+Select Tip 
+→ Show local currency 
+→ Pay 
+→ OTP if required 
+→ Verify 
+→ Unlock automatically
+
+Error Handling:
+- Invalid currency
+- Failed transaction
+- Verification failed
+- Payment cancelled
+
+Keep one website for both countries.
+
+Fix currency handling for payments.
+
+Rules:
+
+Supported countries: 
+🇬🇭 Ghana → GHS 
+🇳🇬 Nigeria → NGN
+
+If selected currency/payment method is unavailable:
+- Show a clear message
+- Do NOT fail transaction
+- Convert displayed price safely before payment
+- Initialize payment using a supported currency only
+- Keep pricing consistent for users
+
+Example: 
+Football Tips: 
+GH₵40 (Ghana users)
+
+Nigeria: 
+Show converted local price to user 
+Charge only using the supported configured currency
+
+Payment:
+- Verify transaction before unlock
+- Support OTP flow if required
+- Save transaction history
+- Unlock VIP automatically after success
+
+Error Handling:
+- Currency unsupported
+- Initialization failed
+- Verification failed
+- Cancelled payment
+
+Never change the charged amount unexpectedly. 
+Always show users the final amount before they pay.
+
+Fix runtime error:
+
+Error: 
+A <Select.Item /> must have a value prop that is not an empty string.
+
+Tasks:
+
+1. Find all Select components.
+2. Remove any: 
+3. value=""
+4. Every Select.Item must have unique non-empty values.
+
+Example:
+
+BAD: 
+<SelectItem value=""> 
+Select Category 
+</SelectItem>
+
+GOOD: 
+<SelectItem value="placeholder" disabled> 
+Select Category 
+</SelectItem>
+
+<SelectItem value="football">
+Football
+</SelectItem>
+
+
+<SelectItem value="basketball">
+Basketball
+</SelectItem>
+
+
+4. Set safe defaults: 
+5. defaultValue="football" 
+6. OR 
+7. value={undefined}
+
+5. Prevent app crash if selection is empty.
+
+6. Check:
+- payment currency dropdown
+- category dropdown
+- admin forms
+- price selector
+- VIP selector
+
+7. App must load normally after fix.
+
+8. Add fallback validation: 
+9. if value missing → show placeholder instead of crashing.
+
+Redesign the ADMIN DASHBOARD completely and make it PREMIUM, CLEAN and PROFESSIONAL.
+
+Style:
+- Luxury black + gold/yellow theme
+- Modern glass cards
+- Mobile-first
+- Smooth animations
+- Rounded corners
+- Premium typography
+- Fast loading
+- Responsive on iPhone and Android
+
+Top Header: 
+☰ Menu 
+🏆 TipsMaster Logo 
+🔔 Notifications 
+👤 Admin Profile
+
+Dashboard Home:
+- Total Users
+- VIP Users
+- Revenue Today
+- Total Revenue
+- Active Predictions
+- Pending Payments
+- Recent Activity
+
+Cards:
+- Large clean cards
+- Icons
+- Hover animation
+- Soft shadows
+
+Sidebar: 
+🏠 Dashboard 
+⚽ Predictions 
+👑 VIP Access 
+💳 Payments 
+👥 Users 
+📜 History 
+📊 Analytics 
+📢 Notifications 
+⚙ Settings 
+🚪 Logout
+
+Predictions Page:
+- Add Prediction
+- Edit
+- Delete
+- Draft
+- Publish
+- Schedule
+- Search
+- Filter
+- Category selector
+- Price selector
+
+VIP Manager:
+- View VIP users
+- Grant VIP
+- Remove VIP
+- Extend access
+- Purchased categories
+
+Payments:
+- Payment history
+- Payment status
+- Revenue
+- Search
+- Transaction details
+
+Users:
+- View users
+- Ban
+- Unban
+- Delete
+- Search
+- User profile
+
+Analytics:
+- Revenue chart
+- Daily growth
+- Top categories
+- Conversion rate
+
+Notifications:
+- Send announcement
+- Popup messages
+- Broadcast users
+
+Settings:
+- Change logo
+- Change homepage text
+- Change prices
+- Change colors
+- Change payment settings
+
+Quick Actions:
+* Add Prediction
+* Publish
+* Users
+* Revenue
+
+Extra:
+- Skeleton loading
+- Empty states
+- Confirmation dialogs
+- Dark mode polish
+- No ugly spacing
+- No broken layouts
+
+Goal: 
+Make admin dashboard look like a real premium paid SaaS dashboard.
+
+Change VIP granting system.
+
+Current problem: 
+Admin grants all VIP access.
+
+New requirement: 
+Admin must choose EXACT categories to grant — not all.
+
+VIP Grant Flow:
+
+Admin 
+→ Open User 
+→ Tap Grant VIP 
+→ Show category selector
+
+Categories: 
+☑ Ticket of The Day 
+☑ Football Tips 
+☑ Over Under 
+☑ Single Game 
+☑ Daily 25+ Odds 
+☑ Basketball Tips 
+☑ Tennis Tips 
+☑ Alternative Tips 
+☑ Volleyball Tips 
+☑ All Sport Combine
+
+Rules:
+- Admin can select one category only 
+- OR
+- Admin can select multiple categories
+- Selected categories unlock only those categories
+- Unselected categories remain locked
+
+Example: 
+User: John
+
+Grant: 
+☑ Football Tips 
+☑ Tennis Tips
+
+Result: 
+Football → Unlocked 
+Tennis → Unlocked 
+Everything else → Locked
+
+Admin Features:
+- Grant category
+- Remove category
+- Extend category access
+- View granted categories
+- Expiry date (optional)
+
+User View: 
+Locked: 
+🔒 Pay to Unlock
+
+Granted: 
+✅ Unlocked — Tap to view
+
+Database: 
+Store: 
+user_id 
+category_name 
+granted_by_admin 
+granted_date 
+expires_at
+
+Do NOT use one global vip=true. 
+Use category-based access control.
+
+Do not forget to add Terms & Conditions and Support.
+
+Footer:
+- Terms & Conditions
+- Privacy Policy
+- Contact Support
+- Refund Policy
+- Help Center
+
+Support Details: 
+Support Email: predictionsmulti@gmail.com
+
+
+Support Features:
+- Contact form
+- Email support button
+- Report issue
+- Payment support
+- Account support
+- VIP access support
+
+Terms & Conditions:
+
+1. Users pay for access to prediction content only.
+2. Predictions are informational and not guaranteed outcomes.
+3. Payments unlock only purchased categories.
+4. No duplicate unlocks.
+5. Refund decisions are handled by support review.
+6. Accounts may be restricted for abuse or fraud.
+7. Users are responsible for their own decisions.
+8. VIP access can be revoked if terms are violated.
+9. Payment must be verified before access opens.
+10. Terms can be updated over time.
+
+Add:
+- Checkbox before payment: 
+- ☑ I agree to Terms & Conditions
+
+Add pages:
+- /terms
+- /privacy
+- /support
+
+Design:
+- Match website theme (black + gold)
+- Premium modern pages
+
+Add a feature where admin can change VIP prices (basic, premium, vip) from the admin dashboard. Store prices in the database so updates reflect immediately without restarting the server. Only admin users can access this feature (role = “admin”). Create a POST route /admin/update-vip-prices to update prices and block others 
+
+In the admin dashboard, add input fields for VIP prices and a save button that updates the database.
+
+For Paystack, always fetch latest VIP prices from the database (do not hardcode). Multiply amount by 100.
+
+Add Paystack callback URL (/paystack/callback) to verify payment and redirect user after success.
+
+Also add Paystack webhook (/paystack/webhook) to confirm payment securely, verify signature, and upgrade user to VIP. Webhook should be the main source of truth.
+
+DONT FORGET TO GIVE ME WEBHOOK AND CALLBACK URL LINK FOR ME TO INSERT IT TO PAYSTACK 

@@ -92,9 +92,53 @@ export function TabNav() {
   );
 }
 
+function Footer() {
+  return (
+    <footer className="border-t border-white/8 bg-[#0a0a0a] mt-8">
+      <div className="max-w-xl mx-auto px-4 py-8">
+        <div className="flex items-center justify-center gap-2 mb-4">
+          <div className="w-7 h-7 rounded-md bg-[#f5a623] flex items-center justify-center">
+            <span className="text-black text-sm">🏆</span>
+          </div>
+          <span className="font-bold text-white">Tips<span className="text-[#f5a623]">Master</span></span>
+        </div>
+
+        <div className="flex flex-wrap justify-center gap-x-5 gap-y-2 mb-4">
+          {[
+            { label: "Terms & Conditions", href: "/terms" },
+            { label: "Privacy Policy", href: "/privacy" },
+            { label: "Support", href: "/support" },
+          ].map(link => (
+            <Link key={link.href} href={link.href} className="text-xs text-[#666] hover:text-[#f5a623] transition-colors">
+              {link.label}
+            </Link>
+          ))}
+        </div>
+
+        <p className="text-center text-xs text-[#444] mb-2">
+          Contact: <a href="mailto:predictionsmulti@gmail.com" className="text-[#666] hover:text-[#f5a623] transition-colors">predictionsmulti@gmail.com</a>
+        </p>
+        <p className="text-center text-xs text-[#333]">
+          Predictions are for informational purposes only. Outcomes are not guaranteed. Bet responsibly.
+        </p>
+        <p className="text-center text-xs text-[#2a2a2a] mt-2">© {new Date().getFullYear()} TipsMaster. All rights reserved.</p>
+      </div>
+    </footer>
+  );
+}
+
 export function MainLayout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const showTabs = ["/free", "/vip", "/history"].some(p => location.startsWith(p)) || location === "/";
+  const isAdmin = location.startsWith("/admin");
+
+  if (isAdmin) {
+    return (
+      <div className="min-h-screen bg-[#080808] text-white">
+        {children}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] flex flex-col text-white">
@@ -103,6 +147,9 @@ export function MainLayout({ children }: { children: ReactNode }) {
       <main className="flex-1 flex flex-col max-w-xl mx-auto w-full">
         {children}
       </main>
+      <div className="max-w-xl mx-auto w-full">
+        <Footer />
+      </div>
     </div>
   );
 }

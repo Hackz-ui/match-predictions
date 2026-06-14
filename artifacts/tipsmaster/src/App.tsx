@@ -15,6 +15,9 @@ import VipDetail from "@/pages/vip-detail";
 import PaymentSuccess from "@/pages/payment-success";
 import History from "@/pages/history";
 import AdminDashboard from "@/pages/admin/dashboard";
+import Terms from "@/pages/terms";
+import Privacy from "@/pages/privacy";
+import Support from "@/pages/support";
 
 const queryClient = new QueryClient();
 
@@ -31,6 +34,9 @@ function Router() {
         <Route path="/payment/success" component={PaymentSuccess} />
         <Route path="/history" component={History} />
         <Route path="/admin" component={AdminDashboard} />
+        <Route path="/terms" component={Terms} />
+        <Route path="/privacy" component={Privacy} />
+        <Route path="/support" component={Support} />
         <Route component={NotFound} />
       </Switch>
     </MainLayout>

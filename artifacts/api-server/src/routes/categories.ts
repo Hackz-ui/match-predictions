@@ -1,5 +1,7 @@
 import { Router } from "express";
 import { db, categoriesTable } from "@workspace/db";
+import { eq } from "drizzle-orm";
+import { requireAdmin } from "../lib/auth.js";
 
 const router = Router();
 
@@ -15,6 +17,26 @@ router.get("/", async (_req, res) => {
       priceNgn: parseFloat(c.priceNgn),
       description: c.description,
     })));
+  } catch {
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// Admin: update prices for a category
+router.patch("/:id/price", requireAdmin, async (req, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { priceGhs, priceNgn } = req.body;
+    if (!priceGhs && !priceNgn) {
+      res.status(400).json({ error: "At least one price is required" });
+      return;
+    }
+    const updates: Record<string, string> = {};
+    if (priceGhs !== undefined) updates.priceGhs = String(parseFloat(priceGhs));
+    if (priceNgn !== undefined) updates.priceNgn = String(parseFloat(priceNgn));
+    const [cat] = await db.update(categoriesTable).set(updates).where(eq(categoriesTable.id, id)).returning();
+    if (!cat) { res.status(404).json({ error: "Category not found" }); return; }
+    res.json({ id: cat.id, name: cat.name, priceGhs: parseFloat(cat.priceGhs), priceNgn: parseFloat(cat.priceNgn) });
   } catch {
     res.status(500).json({ error: "Internal server error" });
   }
