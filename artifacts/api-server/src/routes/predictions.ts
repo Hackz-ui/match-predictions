@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, predictionsTable, categoriesTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
-import { requireAdmin } from "../lib/auth.js";
+import { requireAdmin, optionalAuth } from "../lib/auth.js";
 import {
   CreatePredictionBody,
   UpdatePredictionBody,
@@ -34,16 +34,33 @@ function formatPrediction(p: any, category: any) {
   };
 }
 
-router.get("/", async (req, res) => {
+// GET /predictions — public list (admins see all; users see published+visible only)
+router.get("/", optionalAuth, async (req, res) => {
   try {
     const params = ListPredictionsQueryParams.safeParse(req.query);
+    const user = (req as any).user;
+    const isAdmin = user?.isAdmin === true;
+
+    const conditions: any[] = [];
+    if (params.success && params.data.categoryId) {
+      conditions.push(eq(predictionsTable.categoryId, Number(params.data.categoryId)));
+    }
+    if (params.success && params.data.cycleId) {
+      conditions.push(eq(predictionsTable.cycleId, Number(params.data.cycleId)));
+    }
+    if (params.success && params.data.isFree !== undefined) {
+      const isFreeVal = params.data.isFree === "true" as any || params.data.isFree === true;
+      conditions.push(eq(predictionsTable.isFree, isFreeVal));
+    }
+
+    // Non-admins only see published + visible predictions
+    if (!isAdmin) {
+      conditions.push(eq(predictionsTable.isPublished, true));
+      conditions.push(eq(predictionsTable.isVisible, true));
+    }
+
     const predictions = await db.query.predictionsTable.findMany({
-      where: and(
-        params.success && params.data.categoryId ? eq(predictionsTable.categoryId, Number(params.data.categoryId)) : undefined,
-        params.success && params.data.cycleId ? eq(predictionsTable.cycleId, Number(params.data.cycleId)) : undefined,
-        params.success && params.data.isFree !== undefined ? eq(predictionsTable.isFree, params.data.isFree === "true" as any || params.data.isFree === true) : undefined,
-        params.success && params.data.status === "published" ? eq(predictionsTable.isPublished, true) : undefined,
-      ),
+      where: conditions.length > 0 ? and(...conditions) : undefined,
       orderBy: (t, { desc }) => [desc(t.createdAt)],
     });
     const categories = await db.select().from(categoriesTable);
@@ -54,6 +71,7 @@ router.get("/", async (req, res) => {
   }
 });
 
+// POST /predictions
 router.post("/", requireAdmin, async (req, res) => {
   try {
     const parsed = CreatePredictionBody.safeParse(req.body);
@@ -128,12 +146,21 @@ router.delete("/:id", requireAdmin, async (req, res) => {
   }
 });
 
+// PATCH /predictions/:id/result — marks result AND makes it visible to users
 router.patch("/:id/result", requireAdmin, async (req, res) => {
   try {
     const id = parseInt(req.params.id);
     const parsed = SetPredictionResultBody.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
-    const [p] = await db.update(predictionsTable).set({ result: parsed.data.result as "won" | "lost" }).where(eq(predictionsTable.id, id)).returning();
+    // When admin confirms a result, auto-publish and make visible
+    const [p] = await db.update(predictionsTable)
+      .set({
+        result: parsed.data.result as "won" | "lost",
+        isPublished: true,
+        isVisible: true,
+      })
+      .where(eq(predictionsTable.id, id))
+      .returning();
     if (!p) { res.status(404).json({ error: "Not found" }); return; }
     const [cat] = await db.select().from(categoriesTable).where(eq(categoriesTable.id, p.categoryId));
     res.json(formatPrediction(p, cat));
@@ -147,7 +174,10 @@ router.patch("/:id/visibility", requireAdmin, async (req, res) => {
     const id = parseInt(req.params.id);
     const parsed = SetPredictionVisibilityBody.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
-    const [p] = await db.update(predictionsTable).set({ isVisible: parsed.data.isVisible }).where(eq(predictionsTable.id, id)).returning();
+    const [p] = await db.update(predictionsTable)
+      .set({ isVisible: parsed.data.isVisible })
+      .where(eq(predictionsTable.id, id))
+      .returning();
     if (!p) { res.status(404).json({ error: "Not found" }); return; }
     const [cat] = await db.select().from(categoriesTable).where(eq(categoriesTable.id, p.categoryId));
     res.json(formatPrediction(p, cat));

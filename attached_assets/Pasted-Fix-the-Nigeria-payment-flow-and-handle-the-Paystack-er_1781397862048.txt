@@ -1,0 +1,66 @@
+Fix the Nigeria payment flow and handle the Paystack error: “HTTP 500 Internal Server Error: Currency not supported by merchant”.
+
+Check the payment integration and ensure the system does not force NGN if the merchant account cannot process that currency.
+
+Update the logic to:
+- Detect supported currencies before initializing payment.
+- Use GHS for Ghana users.
+- Use NGN only if the merchant configuration supports NGN.
+- Show a clear user-friendly message if a selected currency is unavailable instead of failing payment.
+- Prevent payment initialization with unsupported currency values.
+- Validate amount, currency, email, and payment configuration before opening Paystack.
+
+Keep Ghana payments working and make Nigeria support compatible with the merchant configuration.
+
+Update the system permissions so that payment history is strictly restricted to admin only.
+
+Requirements:
+- Only the admin can view full payment history.
+- Normal users must NOT have access to any global payment records.
+- Users can only see their own personal payment status (e.g. VIP active or inactive), but not transaction details.
+- Admin dashboard should display:
+  - All user payments
+  - Payment amount
+  - Currency (GHS / NGN)
+  - Transaction reference
+  - Payment status
+  - Date and time
+- Add proper authentication checks so payment history routes/pages cannot be accessed by non-admin users manually via URL.
+- Hide or remove any existing user-side payment history page or block it completely.
+- Ensure security so payment data is not exposed through frontend or API endpoints to normal users.
+
+Update the system so that the admin can manage game results and visibility clearly:
+
+1. Admin Game Result Marking
+
+* Admin must be able to mark each game as:
+    * ✅ WON
+    * ❌ LOST
+* This should be a simple toggle/button in the admin dashboard.
+
+2. Game Publishing Flow
+
+* Games should NOT immediately show final result to users until admin confirms it.
+* After admin marks a game as WON or LOST, it becomes automatically visible to all users.
+
+3. User Visibility
+
+* All users must be able to see:
+    * Free games history
+    * VIP games history
+* Each game must show:
+    * Match name
+    * Prediction
+    * Result status (Pending / Won / Lost)
+
+4. Status System
+
+* Pending = not yet confirmed by admin
+* Won = marked ✅ by admin
+* Lost = marked ❌ by admin
+
+5. Access Rule
+
+* VIP users see VIP games history
+* Free users see free games history
+* Both should update instantly after admin confirmation

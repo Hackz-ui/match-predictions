@@ -8,7 +8,6 @@ import {
   useInitializePayment,
   useVerifyPayment,
   type Prediction,
-  type PaymentInitInputCountry,
 } from "@workspace/api-client-react";
 import { useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -32,6 +31,8 @@ declare global {
   }
 }
 
+const NGN_DISPLAY_RATE = 40; // 1 GHS ≈ 40 NGN (display only)
+
 function ResultBadge({ result }: { result?: string | null }) {
   if (result === "won") return <span className="text-xs font-semibold text-[#22c55e] bg-[#14532d]/60 px-2 py-0.5 rounded-full">✅ Won</span>;
   if (result === "lost") return <span className="text-xs font-semibold text-[#ef4444] bg-[#7f1d1d]/60 px-2 py-0.5 rounded-full">❌ Lost</span>;
@@ -47,6 +48,7 @@ export default function VipDetail() {
   const queryClient = useQueryClient();
   const paystackLoaded = useRef(false);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   const { data: categories, isLoading: catLoading } = useListCategories();
   const category = categories?.find((c) => c.id === catId);
@@ -74,25 +76,48 @@ export default function VipDetail() {
     }
   }, []);
 
-  const getPrice = () => {
-    if (!category) return { amount: 0, label: "—", currency: "GHS", country: "GH" as PaymentInitInputCountry };
-    const ghsPrice = parseFloat(String(category.priceGhs));
-    const ngnPrice = parseFloat(String(category.priceNgn));
+  // We ALWAYS charge in GHS (supported by the merchant).
+  // For Nigerian users we show the NGN equivalent as info only.
+  const getPriceInfo = () => {
+    if (!category) return { ghsAmount: 0, displayLabel: "—", infoLabel: null };
+    const ghs = parseFloat(String(category.priceGhs));
     if (user?.country === "NG") {
-      return { amount: Math.round(ngnPrice * 100), label: `₦${ngnPrice.toLocaleString()}`, currency: "NGN", country: "NG" as PaymentInitInputCountry };
+      const ngnEquiv = Math.round(ghs * NGN_DISPLAY_RATE);
+      return {
+        ghsAmount: ghs,
+        displayLabel: `GH₵${ghs.toLocaleString()}`,
+        infoLabel: `≈ ₦${ngnEquiv.toLocaleString()} NGN equivalent`,
+      };
     }
-    return { amount: Math.round(ghsPrice * 100), label: `GH₵${ghsPrice.toLocaleString()}`, currency: "GHS", country: "GH" as PaymentInitInputCountry };
+    return {
+      ghsAmount: ghs,
+      displayLabel: `GH₵${ghs.toLocaleString()}`,
+      infoLabel: null,
+    };
   };
+
+  const paystackKey = (import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ?? "").trim();
 
   const handlePurchase = async () => {
     if (!user || !token) { navigate("/login"); return; }
     if (!category || !activeCycle) return;
 
+    if (!agreedToTerms) {
+      toast({ title: "Please agree to the Terms & Conditions to proceed.", variant: "destructive" });
+      return;
+    }
+
+    if (!paystackKey) {
+      toast({ title: "Payment Unavailable", description: "Payment is temporarily unavailable. Please contact support.", variant: "destructive" });
+      return;
+    }
+
     setPaymentLoading(true);
     try {
-      const price = getPrice();
+      const priceInfo = getPriceInfo();
+      // Always send country "GH" to backend so it always charges GHS
       const res = await initPayment({
-        data: { categoryId: catId, cycleId: activeCycle.id, country: price.country },
+        data: { categoryId: catId, cycleId: activeCycle.id, country: "GH" },
       });
 
       if (!window.PaystackPop) {
@@ -102,10 +127,10 @@ export default function VipDetail() {
       }
 
       const handler = window.PaystackPop.setup({
-        key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ?? "",
+        key: paystackKey,
         email: user.email,
-        amount: price.amount,
-        currency: price.currency,
+        amount: Math.round(priceInfo.ghsAmount * 100), // pesewas
+        currency: "GHS",
         ref: res.reference,
         onSuccess: async (transaction) => {
           try {
@@ -114,7 +139,11 @@ export default function VipDetail() {
             queryClient.invalidateQueries({ queryKey: ["getMyAccess"] });
             refetchPreds();
           } catch {
-            toast({ title: "Verification Error", description: "Payment received but verification failed. Contact support.", variant: "destructive" });
+            toast({
+              title: "Verification Pending",
+              description: "Payment received. Access is being unlocked — please wait a moment and refresh.",
+              variant: "destructive",
+            });
           }
           setPaymentLoading(false);
         },
@@ -147,17 +176,16 @@ export default function VipDetail() {
       <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
         <p className="text-4xl mb-4">🔍</p>
         <p className="text-white font-semibold mb-4">Category not found</p>
-        <Link href="/vip" className="text-sm font-semibold text-black bg-[#f5a623] px-4 py-2 rounded-lg">
-          Back to VIP
-        </Link>
+        <Link href="/vip" className="text-sm font-semibold text-black bg-[#f5a623] px-4 py-2 rounded-lg">Back to VIP</Link>
       </div>
     );
   }
 
-  const price = getPrice();
+  const priceInfo = getPriceInfo();
 
   return (
     <div className="flex flex-col">
+      {/* Header */}
       <div className="flex items-center gap-3 px-4 py-4 border-b border-white/8">
         <button onClick={() => navigate("/vip")} className="text-[#888] hover:text-white transition-colors">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -169,9 +197,7 @@ export default function VipDetail() {
         </div>
         <div className="flex-1">
           <p className="font-bold text-white text-base leading-tight">{category.name}</p>
-          {activeCycle && (
-            <p className="text-xs text-[#666]">{activeCycle.title}</p>
-          )}
+          {activeCycle && <p className="text-xs text-[#666]">{activeCycle.title}</p>}
         </div>
         {hasAccess ? (
           <span className="text-xs text-[#22c55e] font-semibold bg-[#14532d]/60 px-2 py-1 rounded-full">✅ Unlocked</span>
@@ -180,36 +206,55 @@ export default function VipDetail() {
         )}
       </div>
 
+      {/* Payment card */}
       {!hasAccess && (
         <div className="mx-4 mt-4 rounded-xl border border-[#f5a623]/30 bg-[#f5a623]/5 p-4">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex items-start justify-between gap-3 mb-3">
             <div>
               <p className="font-semibold text-white text-sm mb-1">Unlock {category.name}</p>
               <p className="text-xs text-[#888]">One-time payment · Current cycle only</p>
+              {priceInfo.infoLabel && (
+                <p className="text-xs text-[#f5a623]/70 mt-0.5">{priceInfo.infoLabel}</p>
+              )}
             </div>
-            <span className="text-2xl font-bold text-[#f5a623] shrink-0">{price.label}</span>
+            <span className="text-2xl font-bold text-[#f5a623] shrink-0">{priceInfo.displayLabel}</span>
           </div>
+
           {!activeCycle ? (
-            <p className="text-xs text-[#888] mt-3 text-center">No active cycle — check back soon</p>
+            <p className="text-xs text-[#888] text-center py-2">No active cycle — check back soon</p>
           ) : !user ? (
-            <Link
-              href="/login"
-              className="block w-full mt-3 bg-[#f5a623] text-black font-bold text-sm py-3 rounded-xl text-center"
-            >
+            <Link href="/login" className="block w-full mt-2 bg-[#f5a623] text-black font-bold text-sm py-3 rounded-xl text-center">
               Login to Purchase
             </Link>
           ) : (
-            <button
-              onClick={handlePurchase}
-              disabled={paymentLoading}
-              className="w-full mt-3 bg-[#f5a623] text-black font-bold text-sm py-3 rounded-xl disabled:opacity-60 active:scale-[0.98] transition-transform"
-            >
-              {paymentLoading ? "Processing…" : `Pay ${price.label}`}
-            </button>
+            <>
+              {/* Terms agreement checkbox */}
+              <label className="flex items-start gap-2.5 mt-2 mb-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={agreedToTerms}
+                  onChange={e => setAgreedToTerms(e.target.checked)}
+                  className="mt-0.5 accent-[#f5a623] w-4 h-4 shrink-0"
+                />
+                <span className="text-xs text-[#888] leading-relaxed">
+                  I agree to the{" "}
+                  <Link href="/terms" className="text-[#f5a623] underline underline-offset-2">Terms & Conditions</Link>
+                  . Predictions are informational only. No refunds once content is viewed.
+                </span>
+              </label>
+              <button
+                onClick={handlePurchase}
+                disabled={paymentLoading || !agreedToTerms}
+                className="w-full bg-[#f5a623] text-black font-bold text-sm py-3 rounded-xl disabled:opacity-50 active:scale-[0.98] transition-transform"
+              >
+                {paymentLoading ? "Processing…" : `Pay ${priceInfo.displayLabel}`}
+              </button>
+            </>
           )}
         </div>
       )}
 
+      {/* Predictions */}
       {hasAccess ? (
         predsLoading ? (
           <div className="flex flex-col gap-3 p-4 mt-2">

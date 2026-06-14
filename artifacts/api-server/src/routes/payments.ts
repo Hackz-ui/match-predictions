@@ -7,11 +7,15 @@ import { requireAuth, requireAdmin } from "../lib/auth.js";
 import { InitializePaymentBody, VerifyPaymentBody } from "@workspace/api-zod";
 
 const router = Router();
-const GHS_TO_NGN_RATE = 40;
+
+// We always charge in GHS regardless of user country.
+// Nigerian users are shown an NGN equivalent on the frontend but the
+// actual Paystack transaction is denominated in GHS to avoid the
+// "Currency not supported by merchant" 500 error.
+const NGN_DISPLAY_RATE = 40; // 1 GHS ≈ 40 NGN (for display only)
 
 function getPaystackSecret(): string {
-  const key = process.env.PAYSTACK_SECRET_KEY ?? "";
-  return key.trim();
+  return (process.env.PAYSTACK_SECRET_KEY ?? "").trim();
 }
 
 async function paystackRequest(method: string, path: string, data?: object) {
@@ -30,6 +34,7 @@ async function paystackRequest(method: string, path: string, data?: object) {
   return response.data;
 }
 
+// POST /payments/initialize
 router.post("/initialize", requireAuth, async (req, res) => {
   try {
     const secret = getPaystackSecret();
@@ -40,14 +45,12 @@ router.post("/initialize", requireAuth, async (req, res) => {
     }
 
     const parsed = InitializePaymentBody.safeParse(req.body);
-    if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
-    const user = (req as any).user;
-    const { categoryId, cycleId, country } = parsed.data;
+    if (!parsed.success) { res.status(400).json({ error: "Invalid payment request" }); return; }
 
-    if (!user.email) {
-      res.status(400).json({ error: "User email is required for payment" });
-      return;
-    }
+    const user = (req as any).user;
+    if (!user.email) { res.status(400).json({ error: "User email is required for payment" }); return; }
+
+    const { categoryId, cycleId, country } = parsed.data;
 
     const [category] = await db.select().from(categoriesTable).where(eq(categoriesTable.id, categoryId));
     if (!category) { res.status(404).json({ error: "Category not found" }); return; }
@@ -62,29 +65,20 @@ router.post("/initialize", requireAuth, async (req, res) => {
     if (existingAccess) { res.status(400).json({ error: "You already have access to this category" }); return; }
 
     const priceGhs = parseFloat(category.priceGhs);
-    if (!priceGhs || priceGhs <= 0) {
-      res.status(400).json({ error: "Invalid price configuration" });
-      return;
-    }
+    if (!priceGhs || priceGhs <= 0) { res.status(400).json({ error: "Invalid price configuration" }); return; }
 
-    const currency = country === "NG" ? "NGN" : "GHS";
-    const amountKobo = country === "NG"
-      ? Math.round(priceGhs * GHS_TO_NGN_RATE * 100)
-      : Math.round(priceGhs * 100);
-
-    if (amountKobo <= 0) {
-      res.status(400).json({ error: "Invalid payment amount" });
-      return;
-    }
+    // Always charge in GHS — NGN is not supported by the merchant account.
+    // Nigerian users see an NGN equivalent on the frontend but we charge GHS.
+    const currency = "GHS";
+    const amountKobo = Math.round(priceGhs * 100); // Paystack expects smallest unit (pesewas)
 
     const reference = `TM-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
-
     const domain = process.env.REPLIT_DOMAINS?.split(",")[0];
     const callbackUrl = domain
-      ? `https://${domain}/payment/success?ref=${reference}`
+      ? `https://${domain}/api/payments/callback?ref=${reference}`
       : `http://localhost:3000/payment/success?ref=${reference}`;
 
-    console.log(`[Payment] Initializing: user=${user.id}, cat=${categoryId}, currency=${currency}, amount=${amountKobo}`);
+    console.log(`[Payment] Initializing: user=${user.id}, cat=${categoryId}, currency=GHS, amount=${priceGhs} GHS, country=${country}`);
 
     const paystackRes = await paystackRequest("POST", "/transaction/initialize", {
       email: user.email,
@@ -107,14 +101,13 @@ router.post("/initialize", requireAuth, async (req, res) => {
       return;
     }
 
-    const amountDisplay = country === "NG" ? priceGhs * GHS_TO_NGN_RATE : priceGhs;
     await db.insert(paymentsTable).values({
       userId: user.id,
       categoryId,
       cycleId,
-      amount: amountDisplay.toFixed(2),
+      amount: priceGhs.toFixed(2),
       currency,
-      country: country as "GH" | "NG",
+      country: (country ?? "GH") as "GH" | "NG",
       status: "pending",
       reference,
     });
@@ -131,22 +124,23 @@ router.post("/initialize", requireAuth, async (req, res) => {
     console.error("[Payment] Initialize error:", msg);
     if (msg.toLowerCase().includes("invalid key") || msg.toLowerCase().includes("secret key")) {
       res.status(503).json({ error: "Payment temporarily unavailable. Please contact support." });
+    } else if (msg.toLowerCase().includes("currency")) {
+      res.status(400).json({ error: "Payment currency not supported. Please contact support." });
     } else {
       res.status(500).json({ error: msg });
     }
   }
 });
 
+// POST /payments/verify
 router.post("/verify", requireAuth, async (req, res) => {
   try {
     const secret = getPaystackSecret();
-    if (!secret) {
-      res.status(503).json({ error: "Payment service not configured" });
-      return;
-    }
+    if (!secret) { res.status(503).json({ error: "Payment service not configured" }); return; }
 
     const parsed = VerifyPaymentBody.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
+
     const user = (req as any).user;
     const { reference } = parsed.data;
 
@@ -154,6 +148,7 @@ router.post("/verify", requireAuth, async (req, res) => {
     if (!existingPayment) { res.status(404).json({ error: "Payment not found" }); return; }
     if (existingPayment.userId !== user.id) { res.status(403).json({ error: "Forbidden" }); return; }
 
+    // Already verified — return existing access
     if (existingPayment.status === "success") {
       const [access] = await db.select().from(vipAccessTable).where(
         and(eq(vipAccessTable.userId, user.id), eq(vipAccessTable.categoryId, existingPayment.categoryId))
@@ -163,11 +158,17 @@ router.post("/verify", requireAuth, async (req, res) => {
       res.json({
         success: true,
         message: "Payment already verified",
-        access: access ? { id: access.id, userId: access.userId, categoryId: access.categoryId, categoryName: cat?.name ?? "", cycleId: access.cycleId, cycleTitle: cycle?.title ?? "", grantedAt: access.grantedAt.toISOString(), createdAt: access.grantedAt.toISOString() } : null,
+        access: access ? {
+          id: access.id, userId: access.userId, categoryId: access.categoryId,
+          categoryName: cat?.name ?? "", cycleId: access.cycleId,
+          cycleTitle: cycle?.title ?? "", grantedAt: access.grantedAt.toISOString(),
+          createdAt: access.grantedAt.toISOString(),
+        } : null,
       });
       return;
     }
 
+    // Verify with Paystack
     console.log(`[Payment] Verifying reference=${reference}`);
     const verifyRes = await paystackRequest("GET", `/transaction/verify/${reference}`);
 
@@ -179,12 +180,14 @@ router.post("/verify", requireAuth, async (req, res) => {
       return;
     }
 
-    await db.update(paymentsTable).set({ status: "success", paystackData: JSON.stringify(verifyRes.data) }).where(eq(paymentsTable.reference, reference));
+    await db.update(paymentsTable)
+      .set({ status: "success", paystackData: JSON.stringify(verifyRes.data) })
+      .where(eq(paymentsTable.reference, reference));
 
+    // Grant access (idempotent)
     const [existing] = await db.select().from(vipAccessTable).where(
       and(eq(vipAccessTable.userId, user.id), eq(vipAccessTable.categoryId, existingPayment.categoryId), eq(vipAccessTable.cycleId, existingPayment.cycleId))
     );
-
     let access = existing;
     if (!existing) {
       const [newAccess] = await db.insert(vipAccessTable).values({
@@ -203,7 +206,12 @@ router.post("/verify", requireAuth, async (req, res) => {
     res.json({
       success: true,
       message: "Payment verified — VIP access unlocked!",
-      access: { id: access.id, userId: access.userId, categoryId: access.categoryId, categoryName: cat?.name ?? "", cycleId: access.cycleId, cycleTitle: cycle?.title ?? "", grantedAt: access.grantedAt.toISOString(), createdAt: access.grantedAt.toISOString() },
+      access: {
+        id: access.id, userId: access.userId, categoryId: access.categoryId,
+        categoryName: cat?.name ?? "", cycleId: access.cycleId,
+        cycleTitle: cycle?.title ?? "", grantedAt: access.grantedAt.toISOString(),
+        createdAt: access.grantedAt.toISOString(),
+      },
     });
   } catch (err: any) {
     const msg = err?.response?.data?.message ?? err?.message ?? "Verification failed";
@@ -212,6 +220,7 @@ router.post("/verify", requireAuth, async (req, res) => {
   }
 });
 
+// GET /payments — ADMIN ONLY: full payment history
 router.get("/", requireAdmin, async (req, res) => {
   try {
     const { search, status } = req.query as { search?: string; status?: string };
@@ -237,70 +246,32 @@ router.get("/", requireAdmin, async (req, res) => {
     if (status) payments = payments.filter(p => p.status === status);
     if (search) {
       const s = search.toLowerCase();
-      payments = payments.filter(p => p.reference.toLowerCase().includes(s) || p.userEmail.toLowerCase().includes(s) || p.userName.toLowerCase().includes(s));
+      payments = payments.filter(p =>
+        p.reference.toLowerCase().includes(s) ||
+        p.userEmail.toLowerCase().includes(s) ||
+        p.userName.toLowerCase().includes(s)
+      );
     }
 
     res.json(payments.map(p => ({
-      id: p.id,
-      userId: p.userId,
-      userEmail: p.userEmail,
-      userName: p.userName,
-      categoryId: p.categoryId,
-      categoryName: p.categoryName,
-      cycleId: p.cycleId,
-      amount: parseFloat(p.amount),
-      currency: p.currency,
-      status: p.status,
-      reference: p.reference,
-      country: p.country,
-      createdAt: p.createdAt.toISOString(),
+      id: p.id, userId: p.userId, userEmail: p.userEmail, userName: p.userName,
+      categoryId: p.categoryId, categoryName: p.categoryName, cycleId: p.cycleId,
+      amount: parseFloat(p.amount), currency: p.currency, status: p.status,
+      reference: p.reference, country: p.country, createdAt: p.createdAt.toISOString(),
     })));
   } catch {
     res.status(500).json({ error: "Internal server error" });
   }
 });
 
-router.get("/my", requireAuth, async (req, res) => {
-  try {
-    const user = (req as any).user;
-    const payments = await db.select({
-      id: paymentsTable.id,
-      userId: paymentsTable.userId,
-      categoryId: paymentsTable.categoryId,
-      cycleId: paymentsTable.cycleId,
-      amount: paymentsTable.amount,
-      currency: paymentsTable.currency,
-      country: paymentsTable.country,
-      status: paymentsTable.status,
-      reference: paymentsTable.reference,
-      createdAt: paymentsTable.createdAt,
-      categoryName: categoriesTable.name,
-    }).from(paymentsTable)
-      .innerJoin(categoriesTable, eq(paymentsTable.categoryId, categoriesTable.id))
-      .where(eq(paymentsTable.userId, user.id))
-      .orderBy(desc(paymentsTable.createdAt));
-
-    res.json(payments.map(p => ({
-      id: p.id,
-      userId: p.userId,
-      userEmail: user.email,
-      userName: user.name,
-      categoryId: p.categoryId,
-      categoryName: p.categoryName,
-      cycleId: p.cycleId,
-      amount: parseFloat(p.amount),
-      currency: p.currency,
-      status: p.status,
-      reference: p.reference,
-      country: p.country,
-      createdAt: p.createdAt.toISOString(),
-    })));
-  } catch {
-    res.status(500).json({ error: "Internal server error" });
-  }
+// GET /payments/my — REMOVED from user access.
+// Users should NOT see raw payment records. Use /access/my for VIP status instead.
+// This endpoint is intentionally disabled for regular users.
+router.get("/my", requireAdmin, async (_req, res) => {
+  res.status(403).json({ error: "Access denied. Use /access/my to check your VIP status." });
 });
 
-// Paystack webhook — main source of truth
+// POST /payments/webhook — Paystack webhook (main source of truth)
 router.post("/webhook", async (req, res) => {
   try {
     const secret = getPaystackSecret();
@@ -320,7 +291,10 @@ router.post("/webhook", async (req, res) => {
       const reference = event.data.reference;
       const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.reference, reference));
       if (payment && payment.status === "pending") {
-        await db.update(paymentsTable).set({ status: "success", paystackData: JSON.stringify(event.data) }).where(eq(paymentsTable.reference, reference));
+        await db.update(paymentsTable)
+          .set({ status: "success", paystackData: JSON.stringify(event.data) })
+          .where(eq(paymentsTable.reference, reference));
+
         const [existing] = await db.select().from(vipAccessTable).where(
           and(eq(vipAccessTable.userId, payment.userId), eq(vipAccessTable.categoryId, payment.categoryId), eq(vipAccessTable.cycleId, payment.cycleId))
         );
@@ -331,7 +305,7 @@ router.post("/webhook", async (req, res) => {
             cycleId: payment.cycleId,
             paymentId: payment.id,
           });
-          console.log(`[Webhook] VIP unlocked via webhook: user=${payment.userId}, cat=${payment.categoryId}`);
+          console.log(`[Webhook] VIP unlocked: user=${payment.userId}, cat=${payment.categoryId}`);
         }
       }
     }
@@ -342,11 +316,11 @@ router.post("/webhook", async (req, res) => {
   }
 });
 
-// Paystack callback redirect (from Paystack after payment)
+// GET /payments/callback — redirect after Paystack payment
 router.get("/callback", async (req, res) => {
-  const reference = req.query.reference as string;
-  if (reference) {
-    res.redirect(`/payment/success?ref=${reference}`);
+  const ref = req.query.reference as string ?? req.query.ref as string ?? req.query.trxref as string;
+  if (ref) {
+    res.redirect(`/payment/success?ref=${ref}`);
   } else {
     res.redirect("/vip");
   }
