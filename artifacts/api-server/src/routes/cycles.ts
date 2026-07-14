@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { db, gameCyclesTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
@@ -71,9 +71,9 @@ router.get("/active", async (_req, res) => {
   }
 });
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const [cycle] = await db.select().from(gameCyclesTable).where(eq(gameCyclesTable.id, id));
     if (!cycle) { res.status(404).json({ error: "Not found" }); return; }
     res.json({
@@ -89,9 +89,9 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-router.patch("/:id", requireAdmin, async (req, res) => {
+router.patch("/:id", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const parsed = UpdateCycleBody.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
     const [cycle] = await db.update(gameCyclesTable).set({
@@ -112,9 +112,9 @@ router.patch("/:id", requireAdmin, async (req, res) => {
   }
 });
 
-router.post("/:id/close", requireAdmin, async (req, res) => {
+router.post("/:id/close", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const [cycle] = await db.update(gameCyclesTable).set({ status: "closed", endDate: new Date() }).where(eq(gameCyclesTable.id, id)).returning();
     if (!cycle) { res.status(404).json({ error: "Not found" }); return; }
     res.json({

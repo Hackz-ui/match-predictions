@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { db, predictionsTable, categoriesTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { requireAdmin, optionalAuth } from "../lib/auth.js";
@@ -97,9 +97,9 @@ router.post("/", requireAdmin, async (req, res) => {
   }
 });
 
-router.get("/:id", async (req, res) => {
+router.get("/:id", async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const [p] = await db.select().from(predictionsTable).where(eq(predictionsTable.id, id));
     if (!p) { res.status(404).json({ error: "Not found" }); return; }
     const [cat] = await db.select().from(categoriesTable).where(eq(categoriesTable.id, p.categoryId));
@@ -109,9 +109,9 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-router.patch("/:id", requireAdmin, async (req, res) => {
+router.patch("/:id", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const parsed = UpdatePredictionBody.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
     const d = parsed.data;
@@ -136,9 +136,9 @@ router.patch("/:id", requireAdmin, async (req, res) => {
   }
 });
 
-router.delete("/:id", requireAdmin, async (req, res) => {
+router.delete("/:id", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     await db.delete(predictionsTable).where(eq(predictionsTable.id, id));
     res.json({ message: "Deleted" });
   } catch {
@@ -147,9 +147,9 @@ router.delete("/:id", requireAdmin, async (req, res) => {
 });
 
 // PATCH /predictions/:id/result — marks result AND makes it visible to users
-router.patch("/:id/result", requireAdmin, async (req, res) => {
+router.patch("/:id/result", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const parsed = SetPredictionResultBody.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
     // When admin confirms a result, auto-publish and make visible
@@ -169,9 +169,9 @@ router.patch("/:id/result", requireAdmin, async (req, res) => {
   }
 });
 
-router.patch("/:id/visibility", requireAdmin, async (req, res) => {
+router.patch("/:id/visibility", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const parsed = SetPredictionVisibilityBody.safeParse(req.body);
     if (!parsed.success) { res.status(400).json({ error: "Invalid input" }); return; }
     const [p] = await db.update(predictionsTable)

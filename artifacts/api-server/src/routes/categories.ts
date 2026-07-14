@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { db, categoriesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
@@ -23,9 +23,9 @@ router.get("/", async (_req, res) => {
 });
 
 // Admin: update prices for a category
-router.patch("/:id/price", requireAdmin, async (req, res) => {
+router.patch("/:id/price", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const { priceGhs, priceNgn } = req.body;
     if (!priceGhs && !priceNgn) {
       res.status(400).json({ error: "At least one price is required" });

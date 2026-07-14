@@ -1,0 +1,74 @@
+My Vercel deployment is failing. I want you to fully audit and fix the entire project so it deploys successfully on Vercel without changing the site's functionality or design.
+
+Tasks:
+
+1. Find and fix ALL TypeScript errors.
+   - Resolve TS2349, TS7006, TS2307, TS2339, TS2322, TS2554, TS18046, and any other TypeScript errors.
+   - Do NOT disable strict mode.
+   - Do NOT use @ts-ignore or any temporary workarounds.
+
+2. Fix Express server issues.
+   - Correct all Express imports.
+   - Properly type Request, Response, NextFunction, and middleware.
+   - Fix any invalid middleware or route definitions.
+
+3. Check every import.
+   - Remove unused imports.
+   - Fix incorrect import syntax.
+   - Fix missing exports.
+   - Fix broken file paths.
+   - Ensure ESM/CommonJS compatibility.
+
+4. Check dependencies.
+   - Install any missing packages.
+   - Remove unused packages.
+   - Ensure package versions are compatible.
+   - Update package.json if required.
+
+5. Fix build configuration.
+   - Ensure pnpm install succeeds.
+   - Ensure pnpm run build completes successfully.
+   - Ensure TypeScript compiles with zero errors.
+   - Ensure the output directory matches Vercel requirements.
+
+6. Check Vercel configuration.
+   - Verify vercel.json.
+   - Verify build command.
+   - Verify output directory.
+   - Verify Node.js version compatibility.
+   - Verify Environment Variables required for production.
+
+7. Fix runtime issues.
+   - Resolve server startup errors.
+   - Fix API routes.
+   - Ensure Express exports correctly for Vercel.
+   - Remove code that only works in local development.
+
+8. Check environment variables.
+   - Detect missing environment variables.
+   - Add placeholders where appropriate.
+   - Report which variables must be added in Vercel Dashboard.
+
+9. Database.
+   - Verify database connection.
+   - Ensure migrations/schema are correct.
+   - Prevent deployment from failing if the database is temporarily unavailable.
+
+10. Optimize deployment.
+    - Remove dead code.
+    - Remove unused files.
+    - Remove duplicate dependencies.
+    - Ensure production build is optimized.
+
+11. Verify deployment.
+    - Run a full production build.
+    - Run a full TypeScript type check.
+    - Confirm there are zero build errors.
+    - Confirm the project is ready for Vercel deployment.
+
+12. At the end:
+    - List every file modified.
+    - Explain every fix.
+    - Show any remaining warnings.
+    - Confirm the project is production-ready.
+    - Do not stop until every deployment error has been resolved.

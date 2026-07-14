@@ -1,13 +1,13 @@
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
-import { useListCategories, useGetActiveCycle, useGetMyAccess } from "@workspace/api-client-react";
+import { useListCategories, useGetActiveCycle, useGetMyAccess, getGetMyAccessQueryKey } from "@workspace/api-client-react";
 import { useEffect, useRef } from "react";
 
 export default function VipCategories() {
   const { user, token } = useAuth();
   const { data: categories, isLoading } = useListCategories();
   const { data: activeCycle } = useGetActiveCycle();
-  const { data: myAccess } = useGetMyAccess({ query: { enabled: !!token } });
+  const { data: myAccess } = useGetMyAccess({ query: { queryKey: getGetMyAccessQueryKey(), enabled: !!token } });
 
   const formatPrice = (ghs: number | string, ngn: number | string) => {
     const g = parseFloat(String(ghs));

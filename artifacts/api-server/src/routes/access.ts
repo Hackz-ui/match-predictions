@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { db, vipAccessTable, categoriesTable, gameCyclesTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { requireAuth, requireAdmin } from "../lib/auth.js";
@@ -87,9 +87,9 @@ router.post("/grant-bulk", requireAdmin, async (req, res) => {
 });
 
 // Get VIP accesses for a specific user (admin)
-router.get("/user/:userId", requireAdmin, async (req, res) => {
+router.get("/user/:userId", requireAdmin, async (req: Request<{ userId: string }>, res: Response) => {
   try {
-    const userId = parseInt(req.params.userId);
+    const userId = parseInt(req.params.userId, 10);
     const accesses = await db.select().from(vipAccessTable).where(eq(vipAccessTable.userId, userId));
     const categories = await db.select().from(categoriesTable);
     const cycles = await db.select().from(gameCyclesTable);
@@ -101,9 +101,9 @@ router.get("/user/:userId", requireAdmin, async (req, res) => {
   }
 });
 
-router.delete("/:id", requireAdmin, async (req, res) => {
+router.delete("/:id", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     await db.delete(vipAccessTable).where(eq(vipAccessTable.id, id));
     res.json({ message: "Access revoked" });
   } catch {

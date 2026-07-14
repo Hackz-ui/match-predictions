@@ -1,11 +1,12 @@
-import { useGetActiveCycle, useListPredictions, type Prediction } from "@workspace/api-client-react";
+import { useGetActiveCycle, useListPredictions, getListPredictionsQueryKey, type Prediction } from "@workspace/api-client-react";
 import { format } from "date-fns";
 
 export default function FreeTips() {
   const { data: activeCycle, isLoading: isCycleLoading } = useGetActiveCycle();
-  const { data: predictions, isLoading: isPredictionsLoading } = useListPredictions({
-    query: { enabled: !!activeCycle?.id },
-  });
+  const { data: predictions, isLoading: isPredictionsLoading } = useListPredictions(
+    undefined,
+    { query: { queryKey: getListPredictionsQueryKey(), enabled: !!activeCycle?.id } }
+  );
 
   const freePredictions = predictions?.filter((p: Prediction) => p.isFree) ?? [];
   const isLoading = isCycleLoading || isPredictionsLoading;

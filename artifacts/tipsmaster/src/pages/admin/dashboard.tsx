@@ -19,6 +19,7 @@ import {
   useGetCategoryStats,
   useListCategories,
   useGrantAccess,
+  getListPredictionsQueryKey,
   type PredictionInput,
   type GameCycleInput,
 } from "@workspace/api-client-react";
@@ -218,7 +219,7 @@ function PredictionsTab({ toast, qc }: { toast: any; qc: any }) {
   const { data: activeCycle } = useGetActiveCycle();
   const { data: predictions, refetch } = useListPredictions(
     { categoryId: filterCat ? parseInt(filterCat) : undefined, cycleId: activeCycle?.id },
-    { query: { enabled: true } }
+    { query: { queryKey: getListPredictionsQueryKey({ categoryId: filterCat ? parseInt(filterCat) : undefined, cycleId: activeCycle?.id }), enabled: true } }
   );
   const { mutateAsync: createPred, isPending: creating } = useCreatePrediction();
   const { mutateAsync: setResult } = useSetPredictionResult();
@@ -258,7 +259,7 @@ function PredictionsTab({ toast, qc }: { toast: any; qc: any }) {
   const handleDelete = async (id: number) => {
     if (!confirm("Delete this prediction?")) return;
     try {
-      await deletePred({ predictionId: id });
+      await deletePred({ id });
       toast({ title: "Deleted" });
       refetch();
     } catch {
@@ -357,13 +358,13 @@ function PredictionsTab({ toast, qc }: { toast: any; qc: any }) {
               <div className="flex items-center gap-1 shrink-0">
                 {!pred.result && (
                   <>
-                    <button onClick={() => setResult({ predictionId: pred.id, data: { result: "won" } }).then(() => refetch())}
+                    <button onClick={() => setResult({ id: pred.id, data: { result: "won" } }).then(() => refetch())}
                       className="text-xs text-green-400 hover:bg-green-500/10 px-2 py-1 rounded-lg transition-colors">Won</button>
-                    <button onClick={() => setResult({ predictionId: pred.id, data: { result: "lost" } }).then(() => refetch())}
+                    <button onClick={() => setResult({ id: pred.id, data: { result: "lost" } }).then(() => refetch())}
                       className="text-xs text-red-400 hover:bg-red-500/10 px-2 py-1 rounded-lg transition-colors">Lost</button>
                   </>
                 )}
-                <button onClick={() => setVis({ predictionId: pred.id, data: { isVisible: !pred.isVisible } }).then(() => refetch())}
+                <button onClick={() => setVis({ id: pred.id, data: { isVisible: !pred.isVisible } }).then(() => refetch())}
                   className="text-[#555] hover:text-white p-1.5 rounded-lg hover:bg-white/5 transition-colors" title={pred.isVisible ? "Hide" : "Show"}>
                   {pred.isVisible ? "👁" : "🙈"}
                 </button>
@@ -651,8 +652,8 @@ function UsersTab({ toast, qc }: { toast: any; qc: any }) {
 
   const handleBan = async (id: number, isBanned: boolean) => {
     try {
-      if (isBanned) await unban({ userId: id });
-      else await ban({ userId: id });
+      if (isBanned) await unban({ id });
+      else await ban({ id });
       toast({ title: isBanned ? "User unbanned" : "User banned" });
       refetch();
     } catch {
@@ -663,7 +664,7 @@ function UsersTab({ toast, qc }: { toast: any; qc: any }) {
   const handleDelete = async (id: number) => {
     if (!confirm("Delete user permanently? This cannot be undone.")) return;
     try {
-      await del({ userId: id });
+      await del({ id });
       toast({ title: "User deleted" });
       refetch();
     } catch {
@@ -789,7 +790,7 @@ function SettingsTab({ toast, qc }: { toast: any; qc: any }) {
                   <input
                     type="number"
                     value={getPrice(cat.id, "ngn", cat.priceNgn)}
-                    onChange={e => setPrices(prev => ({ ...prev, [cat.id]: { ghs: prev[cat.id]?.ghs ?? String(cat.priceGhs), ...prev[cat.id], ngn: e.target.value } }))}
+                    onChange={e => setPrices(prev => ({ ...prev, [cat.id]: { ...prev[cat.id], ghs: prev[cat.id]?.ghs ?? String(cat.priceGhs), ngn: e.target.value } }))}
                     className="w-full bg-[#0d0d0d] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-[#f5a623]/50"
                   />
                 </div>
@@ -893,12 +894,12 @@ function CyclesPanel({ toast, qc }: { toast: any; qc: any }) {
             <div>
               <div className="flex items-center gap-2">
                 <p className="text-white text-sm font-medium">{c.title}</p>
-                {c.isActive && <Badge color="green">Active</Badge>}
+                {c.status === "active" && <Badge color="green">Active</Badge>}
               </div>
               <p className="text-xs text-[#555] mt-0.5">{new Date(c.startDate).toLocaleDateString()} — {c.endDate ? new Date(c.endDate).toLocaleDateString() : "Ongoing"}</p>
             </div>
-            {c.isActive && (
-              <button onClick={() => closeCycle({ cycleId: c.id }).then(() => { refetch(); qc.invalidateQueries({ queryKey: ["getActiveCycle"] }); })}
+            {c.status === "active" && (
+              <button onClick={() => closeCycle({ id: c.id }).then(() => { refetch(); qc.invalidateQueries({ queryKey: ["getActiveCycle"] }); })}
                 className="text-xs text-red-400 hover:bg-red-500/10 px-3 py-1.5 rounded-xl border border-red-500/20 transition-colors">
                 Close
               </button>

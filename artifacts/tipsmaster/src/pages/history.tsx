@@ -3,6 +3,8 @@ import {
   useGetMyAccess,
   useGetActiveCycle,
   useListPredictions,
+  getGetMyAccessQueryKey,
+  getListPredictionsQueryKey,
 } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import type { Prediction } from "@workspace/api-client-react";
@@ -53,13 +55,13 @@ function PredCard({ pred }: { pred: Prediction }) {
 
 export default function History() {
   const { user, token } = useAuth();
-  const { data: myAccess, isLoading: accessLoading } = useGetMyAccess({ query: { enabled: !!token } });
+  const { data: myAccess, isLoading: accessLoading } = useGetMyAccess({ query: { queryKey: getGetMyAccessQueryKey(), enabled: !!token } });
   const { data: activeCycle } = useGetActiveCycle();
 
   // Fetch all predictions (free + VIP) for the active cycle
   const { data: allPredictions, isLoading: predsLoading } = useListPredictions(
     { cycleId: activeCycle?.id },
-    { query: { enabled: !!activeCycle } }
+    { query: { queryKey: getListPredictionsQueryKey({ cycleId: activeCycle?.id }), enabled: !!activeCycle } }
   );
 
   if (!user) {

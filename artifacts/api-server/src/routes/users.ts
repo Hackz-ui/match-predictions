@@ -1,4 +1,4 @@
-import { Router } from "express";
+import { Router, type Request, type Response } from "express";
 import { db, usersTable, paymentsTable, vipAccessTable } from "@workspace/db";
 import { eq, ilike, or, sql } from "drizzle-orm";
 import { requireAdmin } from "../lib/auth.js";
@@ -47,9 +47,9 @@ router.get("/", requireAdmin, async (req, res) => {
   }
 });
 
-router.get("/:id", requireAdmin, async (req, res) => {
+router.get("/:id", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const [u] = await db.select().from(usersTable).where(eq(usersTable.id, id));
     if (!u) { res.status(404).json({ error: "Not found" }); return; }
     const payments = await db.select().from(paymentsTable).where(eq(paymentsTable.userId, id));
@@ -72,9 +72,9 @@ router.get("/:id", requireAdmin, async (req, res) => {
   }
 });
 
-router.patch("/:id/ban", requireAdmin, async (req, res) => {
+router.patch("/:id/ban", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const [u] = await db.update(usersTable).set({ isBanned: true }).where(eq(usersTable.id, id)).returning();
     if (!u) { res.status(404).json({ error: "Not found" }); return; }
     res.json({ id: u.id, name: u.name, email: u.email, country: u.country, phone: u.phone ?? null, isAdmin: u.isAdmin, isBanned: u.isBanned, createdAt: u.createdAt.toISOString(), totalSpent: 0, purchaseCount: 0 });
@@ -83,9 +83,9 @@ router.patch("/:id/ban", requireAdmin, async (req, res) => {
   }
 });
 
-router.patch("/:id/unban", requireAdmin, async (req, res) => {
+router.patch("/:id/unban", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     const [u] = await db.update(usersTable).set({ isBanned: false }).where(eq(usersTable.id, id)).returning();
     if (!u) { res.status(404).json({ error: "Not found" }); return; }
     res.json({ id: u.id, name: u.name, email: u.email, country: u.country, phone: u.phone ?? null, isAdmin: u.isAdmin, isBanned: u.isBanned, createdAt: u.createdAt.toISOString(), totalSpent: 0, purchaseCount: 0 });
@@ -94,9 +94,9 @@ router.patch("/:id/unban", requireAdmin, async (req, res) => {
   }
 });
 
-router.delete("/:id", requireAdmin, async (req, res) => {
+router.delete("/:id", requireAdmin, async (req: Request<{ id: string }>, res: Response) => {
   try {
-    const id = parseInt(req.params.id);
+    const id = parseInt(req.params.id, 10);
     await db.delete(vipAccessTable).where(eq(vipAccessTable.userId, id));
     await db.delete(usersTable).where(eq(usersTable.id, id));
     res.json({ message: "User deleted" });

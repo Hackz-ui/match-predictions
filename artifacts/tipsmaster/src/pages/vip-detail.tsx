@@ -7,6 +7,8 @@ import {
   useListPredictions,
   useInitializePayment,
   useVerifyPayment,
+  getGetMyAccessQueryKey,
+  getListPredictionsQueryKey,
   type Prediction,
 } from "@workspace/api-client-react";
 import { useEffect, useRef, useState } from "react";
@@ -53,10 +55,10 @@ export default function VipDetail() {
   const { data: categories, isLoading: catLoading } = useListCategories();
   const category = categories?.find((c) => c.id === catId);
   const { data: activeCycle } = useGetActiveCycle();
-  const { data: myAccess } = useGetMyAccess({ query: { enabled: !!token } });
+  const { data: myAccess } = useGetMyAccess({ query: { queryKey: getGetMyAccessQueryKey(), enabled: !!token } });
   const { data: predictions, isLoading: predsLoading, refetch: refetchPreds } = useListPredictions(
     { categoryId: catId, cycleId: activeCycle?.id },
-    { query: { enabled: !!catId && !!activeCycle } }
+    { query: { queryKey: getListPredictionsQueryKey({ categoryId: catId, cycleId: activeCycle?.id }), enabled: !!catId && !!activeCycle } }
   );
 
   const { mutateAsync: initPayment } = useInitializePayment();
